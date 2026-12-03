@@ -85,7 +85,7 @@ class WalletsScreen extends ConsumerWidget {
         context: context,
         showDragHandle: true,
         backgroundColor: Theme.of(context).colorScheme.surface,
-        sheetAnimationStyle: AnimationStyle(duration: const Duration(milliseconds: 400), reverseDuration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic),
+        sheetAnimationStyle: AnimationStyle(duration: const Duration(milliseconds: 500), reverseDuration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic),
         builder: (ctx) {
           final cs = Theme.of(ctx).colorScheme;
           final tt = Theme.of(ctx).textTheme;

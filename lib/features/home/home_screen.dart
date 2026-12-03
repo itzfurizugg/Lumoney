@@ -49,7 +49,7 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
   }
 
   String _pickGreeting(String period) {
-    const user = 'user';
+    const user = 'lair';
     final options = [
       'Selamat $period, $user!',
       '$period, $user!',
@@ -138,42 +138,6 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
                         ),
                       ),
                     ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
-                  child: Text('Dompet', style: tt.titleMedium),
-                ),
-                SizedBox(
-                  height: 112,
-                  child: ListView.separated(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    scrollDirection: Axis.horizontal,
-                    itemCount: wallets.length,
-                    separatorBuilder: (_, _) => const SizedBox(width: 12),
-                    itemBuilder: (context, i) {
-                      final w = wallets[i];
-                      final bal = walletBalance(w, transactions);
-                      return Container(
-                        width: 170,
-                        padding: const EdgeInsets.all(16),
-                        decoration: BoxDecoration(
-                          color: cs.surfaceContainerLow,
-                          borderRadius: BorderRadius.circular(20),
-                          border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.35)),
-                        ),
-                        child: Column(
-                          crossAxisAlignment: CrossAxisAlignment.start,
-                          children: [
-                            CircleAvatar(radius: 16, backgroundColor: Color(w.color), child: const Icon(Icons.account_balance_wallet, color: Colors.white, size: 16)),
-                            const Spacer(),
-                            Text(w.name, style: tt.labelLarge?.copyWith(color: cs.onSurfaceVariant), maxLines: 1, overflow: TextOverflow.ellipsis),
-                            const SizedBox(height: 2),
-                            Text(CurrencyFormat.idr(bal), style: tt.titleSmall?.copyWith(fontWeight: FontWeight.w700), maxLines: 1, overflow: TextOverflow.ellipsis),
-                          ],
-                        ),
-                      );
-                    },
                   ),
                 ),
                 Padding(

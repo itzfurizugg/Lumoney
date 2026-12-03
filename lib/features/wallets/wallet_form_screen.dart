@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../core/utils/rupiah_input_formatter.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/wallet_repository.dart';
@@ -34,7 +35,7 @@ class _WalletFormScreenState extends ConsumerState<WalletFormScreen> {
     final w = widget.wallet;
     if (w != null) {
       _nameCtrl.text = w.name;
-      _balanceCtrl.text = w.initialBalance.toString();
+      _balanceCtrl.text = RupiahInputFormatter.format(w.initialBalance.toString());
       _icon = w.icon;
       _color = w.color;
     }
@@ -92,6 +93,7 @@ class _WalletFormScreenState extends ConsumerState<WalletFormScreen> {
               controller: _balanceCtrl,
               decoration: const InputDecoration(labelText: 'Saldo awal (Rp)', prefixText: 'Rp '),
               keyboardType: TextInputType.number,
+              inputFormatters: [RupiahInputFormatter()],
               validator: (v) {
                 final n = int.tryParse((v ?? '').replaceAll('.', '').replaceAll(',', ''));
                 if (n == null || n < 0) return 'Saldo tidak valid';

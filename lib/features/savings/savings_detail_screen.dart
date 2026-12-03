@@ -6,34 +6,118 @@ import 'package:intl/intl.dart';
 
 import '../../app/theme.dart';
 import '../../core/utils/currency_format.dart';
+import '../../core/utils/rupiah_input_formatter.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/savings_repository.dart';
 import '../../shared/widgets/app_bar_back_button.dart';
+import '../../shared/widgets/app_fade_in.dart';
 import 'savings_form_screen.dart';
 
-class SavingsDetailScreen extends ConsumerWidget {
+class SavingsDetailScreen extends ConsumerStatefulWidget {
   const SavingsDetailScreen({super.key, required this.goalId});
   final String goalId;
 
   @override
-  Widget build(BuildContext context, WidgetRef ref) {
-    final goals = ref.watch(savingsGoalsProvider).valueOrNull ?? [];
-    final goal = goals.where((g) => g.id == goalId).firstOrNull;
+  ConsumerState<SavingsDetailScreen> createState() => _SavingsDetailScreenState();
+}
+
+class _SavingsDetailScreenState extends ConsumerState<SavingsDetailScreen> {
+  bool _ready = false;
+  bool _fabOpen = false;
+
+  @override
+  void initState() {
+    super.initState();
+    Future.delayed(const Duration(milliseconds: 500), () {
+      if (mounted) setState(() => _ready = true);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final goalsAsync = ref.watch(savingsGoalsProvider);
+    final goals = goalsAsync.valueOrNull ?? [];
+    final goal = goals.where((g) => g.id == widget.goalId).firstOrNull;
+    final entriesAsync = ref.watch(savingsEntriesProvider(widget.goalId));
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+
     if (goal == null) {
-      return Scaffold(appBar: AppBar(), body: const Center(child: Text('Celengan tidak ditemukan')));
+      return Scaffold(
+        appBar: AppBar(leading: const AppBarBackButton(), leadingWidth: 60),
+        body: Center(
+          child: goalsAsync.isLoading
+              ? const CircularProgressIndicator()
+              : Text('Celengan tidak ditemukan', style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)),
+        ),
+      );
     }
-    final entries = ref.watch(savingsEntriesProvider(goalId)).valueOrNull ?? [];
+
+    final entries = entriesAsync.valueOrNull ?? [];
     final saved = entries.fold<int>(0, (s, e) => s + e.amount);
     final target = goal.targetAmount;
     final remaining = (target - saved).clamp(0, target);
     final progress = target <= 0 ? 0.0 : (saved / target).clamp(0.0, 1.0);
-    final eta = _calcEta(entries, remaining);
-    final cs = Theme.of(context).colorScheme;
-    final tt = Theme.of(context).textTheme;
+    final eta = _calcEta(entries, remaining, saved);
+    final showContent = _ready && entriesAsync.hasValue;
 
     return Scaffold(
-      body: CustomScrollView(
+      floatingActionButtonAnimator: FloatingActionButtonAnimator.noAnimation,
+      floatingActionButton: showContent
+          ? Column(
+              mainAxisSize: MainAxisSize.min,
+              crossAxisAlignment: CrossAxisAlignment.end,
+              children: [
+                AnimatedSlide(
+                  duration: const Duration(milliseconds: 220),
+                  curve: Curves.easeOutCubic,
+                  offset: _fabOpen ? Offset.zero : const Offset(0, 0.2),
+                  child: AnimatedOpacity(
+                    duration: const Duration(milliseconds: 180),
+                    opacity: _fabOpen ? 1 : 0,
+                    child: IgnorePointer(
+                      ignoring: !_fabOpen,
+                      child: Column(
+                        mainAxisSize: MainAxisSize.min,
+                        crossAxisAlignment: CrossAxisAlignment.end,
+                        children: [
+                          _FabAction(
+                            label: 'Tarik',
+                            icon: Icons.remove,
+                            onTap: () {
+                              setState(() => _fabOpen = false);
+                              _showEntryDialog(context, ref, goal, deposit: false);
+                            },
+                          ),
+                          const SizedBox(height: 12),
+                          _FabAction(
+                            label: 'Setor',
+                            icon: Icons.add,
+                            onTap: () {
+                              setState(() => _fabOpen = false);
+                              _showEntryDialog(context, ref, goal, deposit: true);
+                            },
+                          ),
+                          const SizedBox(height: 16),
+                        ],
+                      ),
+                    ),
+                  ),
+                ),
+                FloatingActionButton(
+                  heroTag: 'savings-fab',
+                  elevation: 0,
+                  shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(20)),
+                  onPressed: () => setState(() => _fabOpen = !_fabOpen),
+                  child: Icon(_fabOpen ? Icons.close : Icons.add),
+                ),
+              ],
+            )
+          : null,
+      body: Stack(
+        children: [
+          CustomScrollView(
         slivers: [
           SliverAppBar.large(
             title: Text(goal.name),
@@ -50,17 +134,21 @@ class SavingsDetailScreen extends ConsumerWidget {
             ],
           ),
           SliverToBoxAdapter(
-            child: TweenAnimationBuilder<double>(
-              tween: Tween(begin: 0, end: 1),
-              duration: const Duration(milliseconds: 400),
-              curve: Curves.easeOutCubic,
-              builder: (context, value, child) => Opacity(
-                opacity: value,
-                child: Transform.translate(offset: Offset(0, (1 - value) * 16), child: child),
-              ),
-              child: Column(
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
+            child: AnimatedSwitcher(
+              duration: const Duration(milliseconds: 350),
+              switchInCurve: Curves.easeOutCubic,
+              switchOutCurve: Curves.easeInCubic,
+              child: !showContent
+                  ? const SizedBox(
+                      key: ValueKey('loading'),
+                      height: 320,
+                      child: Center(child: CircularProgressIndicator()),
+                    )
+                  : AppFadeIn(
+                      key: const ValueKey('content'),
+                      child: Column(
+                        crossAxisAlignment: CrossAxisAlignment.stretch,
+                        children: [
                   if (goal.imagePath != null && File(goal.imagePath!).existsSync())
                     Padding(
                       padding: const EdgeInsets.fromLTRB(16, 0, 16, 16),
@@ -157,29 +245,6 @@ class SavingsDetailScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
-                  const SizedBox(height: 16),
-                  Padding(
-                    padding: const EdgeInsets.symmetric(horizontal: 16),
-                    child: Row(
-                      children: [
-                        Expanded(
-                          child: FilledButton.icon(
-                            onPressed: () => _showEntryDialog(context, ref, goal, deposit: true),
-                            icon: const Icon(Icons.add),
-                            label: const Text('Setor'),
-                          ),
-                        ),
-                        const SizedBox(width: 12),
-                        Expanded(
-                          child: OutlinedButton.icon(
-                            onPressed: () => _showEntryDialog(context, ref, goal, deposit: false),
-                            icon: const Icon(Icons.remove),
-                            label: const Text('Tarik'),
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
                   Padding(
                     padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
                     child: Text('Riwayat', style: tt.titleMedium),
@@ -216,8 +281,24 @@ class SavingsDetailScreen extends ConsumerWidget {
                         ),
                       );
                     }),
-                  const SizedBox(height: 24),
+                  const SizedBox(height: 96),
                 ],
+              ),
+            ),
+            ),
+          ),
+        ],
+      ),
+          Positioned.fill(
+            child: IgnorePointer(
+              ignoring: !_fabOpen,
+              child: GestureDetector(
+                onTap: () => setState(() => _fabOpen = false),
+                child: AnimatedOpacity(
+                  duration: const Duration(milliseconds: 200),
+                  opacity: _fabOpen ? 1 : 0,
+                  child: Container(color: Colors.black.withValues(alpha: 0.35)),
+                ),
               ),
             ),
           ),
@@ -226,14 +307,12 @@ class SavingsDetailScreen extends ConsumerWidget {
     );
   }
 
-  String _calcEta(List<SavingsEntry> entries, int remaining) {
+  String _calcEta(List<SavingsEntry> entries, int remaining, int saved) {
     if (remaining <= 0) return 'Target tercapai!';
-    final deposits = entries.where((e) => e.amount > 0).toList();
-    if (deposits.length < 3) return 'Belum cukup data';
-    final totalDeposit = deposits.fold<int>(0, (s, e) => s + e.amount);
-    final firstDate = deposits.map((e) => e.date).reduce((a, b) => a.isBefore(b) ? a : b);
+    if (saved <= 0 || entries.isEmpty) return 'Belum cukup data';
+    final firstDate = entries.map((e) => e.date).reduce((a, b) => a.isBefore(b) ? a : b);
     final days = DateTime.now().difference(firstDate).inDays.clamp(1, 36500);
-    final avgPerDay = totalDeposit / days;
+    final avgPerDay = saved / days;
     if (avgPerDay <= 0) return 'Belum cukup data';
     final daysLeft = (remaining / avgPerDay).ceil();
     final etaDate = DateTime.now().add(Duration(days: daysLeft));
@@ -247,7 +326,7 @@ class SavingsDetailScreen extends ConsumerWidget {
       isScrollControlled: true,
       showDragHandle: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
-      sheetAnimationStyle: AnimationStyle(duration: const Duration(milliseconds: 400), reverseDuration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic),
+      sheetAnimationStyle: AnimationStyle(duration: const Duration(milliseconds: 500), reverseDuration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic),
       builder: (ctx) {
         final tt = Theme.of(ctx).textTheme;
         return Padding(
@@ -261,6 +340,7 @@ class SavingsDetailScreen extends ConsumerWidget {
               TextField(
                 controller: ctrl,
                 keyboardType: TextInputType.number,
+                inputFormatters: [RupiahInputFormatter()],
                 autofocus: true,
                 decoration: const InputDecoration(labelText: 'Nominal (Rp)', prefixText: 'Rp '),
               ),
@@ -292,7 +372,7 @@ class SavingsDetailScreen extends ConsumerWidget {
       context: context,
       showDragHandle: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
-      sheetAnimationStyle: AnimationStyle(duration: const Duration(milliseconds: 400), reverseDuration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic),
+      sheetAnimationStyle: AnimationStyle(duration: const Duration(milliseconds: 500), reverseDuration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic),
       builder: (ctx) {
         final cs = Theme.of(ctx).colorScheme;
         final tt = Theme.of(ctx).textTheme;
@@ -364,6 +444,42 @@ class _AppBarActionGroup extends StatelessWidget {
           ],
         ],
       ),
+    );
+  }
+}
+
+class _FabAction extends StatelessWidget {
+  const _FabAction({required this.label, required this.icon, required this.onTap});
+  final String label;
+  final IconData icon;
+  final VoidCallback onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    return Row(
+      mainAxisSize: MainAxisSize.min,
+      children: [
+        Material(
+          color: cs.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(12),
+          child: Padding(
+            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            child: Text(label, style: tt.labelLarge),
+          ),
+        ),
+        const SizedBox(width: 12),
+        FloatingActionButton.small(
+          heroTag: label,
+          elevation: 0,
+          backgroundColor: cs.secondaryContainer,
+          foregroundColor: cs.onSecondaryContainer,
+          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(16)),
+          onPressed: onTap,
+          child: Icon(icon),
+        ),
+      ],
     );
   }
 }

@@ -5,6 +5,7 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
 import '../../core/utils/image_storage.dart';
+import '../../core/utils/rupiah_input_formatter.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/savings_repository.dart';
@@ -21,14 +22,8 @@ class SavingsFormScreen extends ConsumerStatefulWidget {
       useSafeArea: true,
       showDragHandle: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
-      sheetAnimationStyle: AnimationStyle(duration: const Duration(milliseconds: 400), reverseDuration: const Duration(milliseconds: 300), curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic),
-      builder: (_) => DraggableScrollableSheet(
-        initialChildSize: 0.9,
-        minChildSize: 0.5,
-        maxChildSize: 1.0,
-        expand: false,
-        builder: (context, scrollController) => SavingsFormScreen(goal: goal, scrollController: scrollController),
-      ),
+      sheetAnimationStyle: AnimationStyle(duration: const Duration(milliseconds: 500), reverseDuration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic),
+      builder: (_) => SavingsFormScreen(goal: goal),
     );
   }
 
@@ -52,7 +47,7 @@ class _SavingsFormScreenState extends ConsumerState<SavingsFormScreen> {
     if (g != null) {
       _nameCtrl.text = g.name;
       _purposeCtrl.text = g.purpose;
-      _targetCtrl.text = g.targetAmount.toString();
+      _targetCtrl.text = RupiahInputFormatter.format(g.targetAmount.toString());
       _deadline = g.deadline;
       _imagePath = g.imagePath;
     }
@@ -75,6 +70,7 @@ class _SavingsFormScreenState extends ConsumerState<SavingsFormScreen> {
       child: Form(
         key: _formKey,
         child: Column(
+          mainAxisSize: MainAxisSize.min,
           crossAxisAlignment: CrossAxisAlignment.stretch,
           children: [
             Row(
@@ -84,10 +80,13 @@ class _SavingsFormScreenState extends ConsumerState<SavingsFormScreen> {
               ],
             ),
             const SizedBox(height: 8),
-            Expanded(
-              child: ListView(
-                controller: widget.scrollController,
-                children: [
+            Flexible(
+              child: ConstrainedBox(
+                constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.75),
+                child: SingleChildScrollView(
+                  child: Column(
+                    crossAxisAlignment: CrossAxisAlignment.stretch,
+                    children: [
                   GestureDetector(
                     onTap: _pickImage,
                     child: Container(
@@ -122,6 +121,7 @@ class _SavingsFormScreenState extends ConsumerState<SavingsFormScreen> {
                     controller: _targetCtrl,
                     decoration: const InputDecoration(labelText: 'Target nominal (Rp)', prefixText: 'Rp '),
                     keyboardType: TextInputType.number,
+                    inputFormatters: [RupiahInputFormatter()],
                     validator: (v) {
                       final n = int.tryParse((v ?? '').replaceAll('.', '').replaceAll(',', ''));
                       if (n == null || n <= 0) return 'Target harus lebih dari 0';
@@ -143,7 +143,9 @@ class _SavingsFormScreenState extends ConsumerState<SavingsFormScreen> {
                     },
                   ),
                   const SizedBox(height: 20),
-                ],
+                    ],
+                  ),
+                ),
               ),
             ),
             const SizedBox(height: 8),
