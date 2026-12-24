@@ -28,11 +28,25 @@ class AppColors {
 class AppTheme {
   AppTheme._();
 
-  static ThemeData light({Color seed = AppColors.seed}) => _build(Brightness.light, seed);
-  static ThemeData dark({Color seed = AppColors.seed}) => _build(Brightness.dark, seed);
+  static ThemeData light({ColorScheme? colorScheme}) => _build(
+    Brightness.light,
+    colorScheme ??
+        ColorScheme.fromSeed(
+          seedColor: AppColors.seed,
+          brightness: Brightness.light,
+        ),
+  );
 
-  static ThemeData _build(Brightness brightness, Color seed) {
-    final colorScheme = ColorScheme.fromSeed(seedColor: seed, brightness: brightness);
+  static ThemeData dark({ColorScheme? colorScheme}) => _build(
+    Brightness.dark,
+    colorScheme ??
+        ColorScheme.fromSeed(
+          seedColor: AppColors.seed,
+          brightness: Brightness.dark,
+        ),
+  );
+
+  static ThemeData _build(Brightness brightness, ColorScheme colorScheme) {
     final base = ThemeData(
       useMaterial3: true,
       brightness: brightness,
@@ -47,14 +61,34 @@ class AppTheme {
       displayColor: colorScheme.onSurface,
     );
     final textTheme = baseTextTheme.copyWith(
-      displaySmall: baseTextTheme.displaySmall?.copyWith(fontWeight: FontWeight.w700, letterSpacing: -0.5),
-      headlineLarge: baseTextTheme.headlineLarge?.copyWith(fontWeight: FontWeight.w800, letterSpacing: -0.25),
-      headlineMedium: baseTextTheme.headlineMedium?.copyWith(fontWeight: FontWeight.w800, fontSize: 32),
-      headlineSmall: baseTextTheme.headlineSmall?.copyWith(fontWeight: FontWeight.w700, fontSize: 28),
-      titleLarge: baseTextTheme.titleLarge?.copyWith(fontWeight: FontWeight.w700, fontSize: 24),
-      titleMedium: baseTextTheme.titleMedium?.copyWith(fontWeight: FontWeight.w700, fontSize: 18),
-      titleSmall: baseTextTheme.titleSmall?.copyWith(fontWeight: FontWeight.w600),
-      labelLarge: baseTextTheme.labelLarge?.copyWith(fontWeight: FontWeight.w700),
+      displaySmall: baseTextTheme.displaySmall?.copyWith(
+        fontWeight: FontWeight.w600,
+      ),
+      headlineLarge: baseTextTheme.headlineLarge?.copyWith(
+        fontWeight: FontWeight.w600,
+      ),
+      headlineMedium: baseTextTheme.headlineMedium?.copyWith(
+        fontWeight: FontWeight.w600,
+        fontSize: 30,
+      ),
+      headlineSmall: baseTextTheme.headlineSmall?.copyWith(
+        fontWeight: FontWeight.w600,
+        fontSize: 24,
+      ),
+      titleLarge: baseTextTheme.titleLarge?.copyWith(
+        fontWeight: FontWeight.w600,
+        fontSize: 22,
+      ),
+      titleMedium: baseTextTheme.titleMedium?.copyWith(
+        fontWeight: FontWeight.w600,
+        fontSize: 16,
+      ),
+      titleSmall: baseTextTheme.titleSmall?.copyWith(
+        fontWeight: FontWeight.w500,
+      ),
+      labelLarge: baseTextTheme.labelLarge?.copyWith(
+        fontWeight: FontWeight.w500,
+      ),
     );
 
     return base.copyWith(
@@ -74,7 +108,9 @@ class AppTheme {
         foregroundColor: colorScheme.onSurface,
         elevation: 0,
         scrolledUnderElevation: 0,
-        titleTextStyle: textTheme.titleLarge?.copyWith(color: colorScheme.onSurface),
+        titleTextStyle: textTheme.titleLarge?.copyWith(
+          color: colorScheme.onSurface,
+        ),
       ),
       navigationBarTheme: NavigationBarThemeData(
         backgroundColor: colorScheme.surface,
@@ -83,13 +119,19 @@ class AppTheme {
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return textTheme.labelMedium?.copyWith(
-            fontWeight: selected ? FontWeight.w700 : FontWeight.w500,
-            color: selected ? colorScheme.onSurface : colorScheme.onSurfaceVariant,
+            fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+            color: selected
+                ? colorScheme.onSurface
+                : colorScheme.onSurfaceVariant,
           );
         }),
         iconTheme: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
-          return IconThemeData(color: selected ? colorScheme.onSecondaryContainer : colorScheme.onSurfaceVariant);
+          return IconThemeData(
+            color: selected
+                ? colorScheme.onSecondaryContainer
+                : colorScheme.onSurfaceVariant,
+          );
         }),
       ),
       floatingActionButtonTheme: FloatingActionButtonThemeData(
@@ -103,7 +145,9 @@ class AppTheme {
         color: colorScheme.surfaceContainerLow,
         shape: RoundedRectangleBorder(
           borderRadius: BorderRadius.circular(16),
-          side: BorderSide(color: colorScheme.outlineVariant.withValues(alpha: 0.4)),
+          side: BorderSide(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.4),
+          ),
         ),
         margin: const EdgeInsets.symmetric(horizontal: 16, vertical: 5),
       ),
@@ -113,19 +157,26 @@ class AppTheme {
         border: OutlineInputBorder(borderRadius: BorderRadius.circular(14)),
         enabledBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
-          borderSide: BorderSide(color: colorScheme.outlineVariant.withValues(alpha: 0.6)),
+          borderSide: BorderSide(
+            color: colorScheme.outlineVariant.withValues(alpha: 0.6),
+          ),
         ),
         focusedBorder: OutlineInputBorder(
           borderRadius: BorderRadius.circular(14),
           borderSide: BorderSide(color: colorScheme.primary, width: 1.5),
         ),
-        contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 14),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 16,
+          vertical: 14,
+        ),
       ),
       filledButtonTheme: FilledButtonThemeData(
         style: FilledButton.styleFrom(
           minimumSize: const Size(64, 48),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
           textStyle: textTheme.labelLarge,
           elevation: 0,
         ),
@@ -134,7 +185,9 @@ class AppTheme {
         style: OutlinedButton.styleFrom(
           minimumSize: const Size(64, 48),
           padding: const EdgeInsets.symmetric(horizontal: 24, vertical: 14),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(14),
+          ),
           textStyle: textTheme.labelLarge,
         ),
       ),
@@ -142,17 +195,23 @@ class AppTheme {
         style: TextButton.styleFrom(
           minimumSize: const Size(48, 48),
           padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 10),
-          shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
           textStyle: textTheme.labelLarge,
         ),
       ),
       chipTheme: base.chipTheme.copyWith(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(12)),
-        side: BorderSide(color: colorScheme.outlineVariant.withValues(alpha: 0.5)),
+        side: BorderSide(
+          color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+        ),
       ),
       segmentedButtonTheme: SegmentedButtonThemeData(
         style: ButtonStyle(
-          shape: WidgetStatePropertyAll(RoundedRectangleBorder(borderRadius: BorderRadius.circular(14))),
+          shape: WidgetStatePropertyAll(
+            RoundedRectangleBorder(borderRadius: BorderRadius.circular(14)),
+          ),
           textStyle: WidgetStatePropertyAll(textTheme.labelLarge),
           visualDensity: VisualDensity.standard,
         ),
@@ -160,7 +219,10 @@ class AppTheme {
       dialogTheme: DialogThemeData(
         shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(24)),
       ),
-      dividerTheme: DividerThemeData(color: colorScheme.outlineVariant.withValues(alpha: 0.5), thickness: 1),
+      dividerTheme: DividerThemeData(
+        color: colorScheme.outlineVariant.withValues(alpha: 0.5),
+        thickness: 1,
+      ),
       listTileTheme: const ListTileThemeData(
         contentPadding: EdgeInsets.symmetric(horizontal: 16, vertical: 2),
       ),

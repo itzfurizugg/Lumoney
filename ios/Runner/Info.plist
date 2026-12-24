@@ -49,6 +49,10 @@
 	</dict>
 	<key>UIApplicationSupportsIndirectInputEvents</key>
 	<true/>
+	<key>NSMicrophoneUsageDescription</key>
+	<string>Lumoney memakai mikrofon untuk mencatat transaksi dengan suara.</string>
+	<key>NSSpeechRecognitionUsageDescription</key>
+	<string>Lumoney mengubah perintah suara menjadi catatan keuangan.</string>
 	<key>UILaunchStoryboardName</key>
 	<string>LaunchScreen</string>
 	<key>UIMainStoryboardFile</key>

@@ -3,7 +3,8 @@ import 'package:drift/drift.dart';
 class Wallets extends Table {
   TextColumn get id => text()();
   TextColumn get name => text()();
-  TextColumn get icon => text().withDefault(const Constant('account_balance_wallet'))();
+  TextColumn get icon =>
+      text().withDefault(const Constant('account_balance_wallet'))();
   IntColumn get color => integer().withDefault(const Constant(0xFF1565C0))();
   IntColumn get initialBalance => integer().withDefault(const Constant(0))();
   BoolColumn get isArchived => boolean().withDefault(const Constant(false))();
@@ -49,7 +50,9 @@ class SavingsGoals extends Table {
   IntColumn get targetAmount => integer()();
   DateTimeColumn get deadline => dateTime().nullable()();
   TextColumn get imagePath => text().nullable()();
-  TextColumn get status => text().withDefault(const Constant('active'))(); // active, achieved, archived
+  TextColumn get status => text().withDefault(
+    const Constant('active'),
+  )(); // active, achieved, archived
   DateTimeColumn get createdAt => dateTime()();
 
   @override

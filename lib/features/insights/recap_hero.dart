@@ -1,0 +1,175 @@
+import 'dart:ui' show lerpDouble;
+
+import 'package:material_ui/material_ui.dart';
+
+import 'monthly_report.dart';
+import 'recap_motif.dart';
+
+String recapHeroTag(MonthlyReportData report) =>
+    'recap-${report.year}-${report.month}';
+
+class RecapHero extends StatelessWidget {
+  const RecapHero({
+    super.key,
+    required this.report,
+    required this.progress,
+    this.onTap,
+  });
+
+  final MonthlyReportData report;
+
+  /// 0 = compact monthly card, 1 = expanded recap header.
+  final double progress;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    return Hero(
+      tag: recapHeroTag(report),
+      flightShuttleBuilder: (context, animation, direction, from, to) {
+        return AnimatedBuilder(
+          animation: animation,
+          builder: (context, _) {
+            return RecapHeroContent(
+              report: report,
+              progress: Curves.easeInOutCubic.transform(animation.value),
+            );
+          },
+        );
+      },
+      child: RecapHeroContent(report: report, progress: progress, onTap: onTap),
+    );
+  }
+}
+
+class RecapHeroContent extends StatelessWidget {
+  const RecapHeroContent({
+    super.key,
+    required this.report,
+    required this.progress,
+    this.onTap,
+  });
+
+  final MonthlyReportData report;
+  final double progress;
+  final VoidCallback? onTap;
+
+  @override
+  Widget build(BuildContext context) {
+    final t = progress.clamp(0.0, 1.0);
+    final style = report.style;
+    final labelSize = lerpDouble(10, 12, t)!;
+    final labelSpacing = lerpDouble(1.2, 1.44, t)!;
+    final monthSize = lerpDouble(32, 40, t)!;
+    final monthSpacing = lerpDouble(-0.64, -0.8, t)!;
+    final badgeWidth = lerpDouble(45, 53, t)!;
+    final badgeHeight = lerpDouble(32, 38, t)!;
+    final badgeFont = lerpDouble(16, 18, t)!;
+    final rightPad = lerpDouble(21, 20, t)!;
+    final textRightPad = lerpDouble(138, 96, t)!;
+    final radius = lerpDouble(16, 0, t)!;
+
+    final content = Stack(
+      fit: StackFit.expand,
+      children: [
+        Positioned.fill(
+          child: RecapMotif(
+            style: style,
+            progress: t,
+            anchorRight: rightPad + badgeWidth / 2,
+          ),
+        ),
+        Padding(
+          padding: EdgeInsets.fromLTRB(18, 0, textRightPad, 0),
+          child: Column(
+            mainAxisAlignment: MainAxisAlignment.center,
+            crossAxisAlignment: CrossAxisAlignment.start,
+            children: [
+              Text(
+                'REKAP BULANAN',
+                maxLines: 1,
+                style: TextStyle(
+                  fontFamily: recapDisplayFontFamily,
+                  fontSize: labelSize,
+                  letterSpacing: labelSpacing,
+                  fontWeight: FontWeight.w700,
+                  color: style.foreground,
+                ),
+              ),
+              const SizedBox(height: 2),
+              ClipRect(
+                child: Align(
+                  alignment: Alignment.topLeft,
+                  heightFactor: t,
+                  child: Padding(
+                    padding: const EdgeInsets.only(bottom: 4),
+                    child: Text(
+                      '${report.year}',
+                      style: TextStyle(
+                        fontFamily: recapDisplayFontFamily,
+                        fontSize: 15,
+                        fontWeight: FontWeight.w600,
+                        color: style.foreground.withValues(alpha: 0.72),
+                      ),
+                    ),
+                  ),
+                ),
+              ),
+              Text(
+                report.monthName,
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+                style: TextStyle(
+                  fontFamily: recapMonthFontFamily,
+                  fontSize: monthSize,
+                  fontWeight: FontWeight.w400,
+                  letterSpacing: monthSpacing,
+                  color: style.foreground,
+                ),
+              ),
+            ],
+          ),
+        ),
+        Positioned(
+          right: rightPad,
+          top: 0,
+          bottom: 0,
+          child: Center(
+            child: Container(
+              width: badgeWidth,
+              height: badgeHeight,
+              alignment: Alignment.center,
+              decoration: BoxDecoration(
+                color: style.badgeBackground,
+                borderRadius: BorderRadius.circular(badgeHeight / 2),
+              ),
+              child: Text(
+                report.monthNumber,
+                style: TextStyle(
+                  fontFamily: recapDisplayFontFamily,
+                  fontSize: badgeFont,
+                  fontWeight: FontWeight.w700,
+                  color: style.badgeForeground,
+                ),
+              ),
+            ),
+          ),
+        ),
+      ],
+    );
+
+    return Material(
+      color: style.background,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(radius),
+      ),
+      child: InkWell(
+        onTap: onTap,
+        splashColor: style.foreground.withValues(alpha: 0.12),
+        highlightColor: style.foreground.withValues(alpha: 0.06),
+        child: content,
+      ),
+    );
+  }
+}

@@ -1,6 +1,3 @@
-import 'dart:async';
-import 'dart:math';
-
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -9,68 +6,16 @@ import '../../app/theme.dart';
 import '../../core/utils/balance_utils.dart';
 import '../../core/utils/currency_format.dart';
 import '../../data/providers.dart';
+import '../../shared/app_icons.dart';
 import '../../shared/widgets/app_fade_in.dart';
 import '../settings/settings_screen.dart';
 import '../transactions/transaction_form_screen.dart';
 
-class HomeScreen extends ConsumerStatefulWidget {
+class HomeScreen extends ConsumerWidget {
   const HomeScreen({super.key});
 
   @override
-  ConsumerState<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends ConsumerState<HomeScreen> {
-  late String _greeting;
-  late String _timePeriod;
-  Timer? _timer;
-  final _rand = Random();
-
-  @override
-  void initState() {
-    super.initState();
-    _timePeriod = _currentPeriod();
-    _greeting = _pickGreeting(_timePeriod);
-    _timer = Timer.periodic(const Duration(minutes: 1), (_) => _refreshGreeting());
-  }
-
-  @override
-  void dispose() {
-    _timer?.cancel();
-    super.dispose();
-  }
-
-  String _currentPeriod() {
-    final h = DateTime.now().hour;
-    if (h >= 5 && h < 11) return 'Pagi';
-    if (h >= 11 && h < 15) return 'Siang';
-    if (h >= 15 && h < 18) return 'Sore';
-    return 'Malam';
-  }
-
-  String _pickGreeting(String period) {
-    const user = 'lair';
-    final options = [
-      'Selamat $period, $user!',
-      '$period, $user!',
-      'Halo, $user!',
-      'Dashboard',
-    ];
-    return options[_rand.nextInt(options.length)];
-  }
-
-  void _refreshGreeting() {
-    final period = _currentPeriod();
-    if (period != _timePeriod) {
-      setState(() {
-        _timePeriod = period;
-        _greeting = _pickGreeting(period);
-      });
-    }
-  }
-
-  @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final walletsAsync = ref.watch(walletsProvider);
     final txAsync = ref.watch(transactionsProvider);
     final categoriesAsync = ref.watch(categoriesProvider);
@@ -79,9 +24,16 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
 
     return Scaffold(
       appBar: AppBar(
-        title: Text(_greeting),
+        title: const Text('Beranda'),
         actions: [
-          IconButton(icon: const Icon(Icons.settings_outlined), onPressed: () => Navigator.push(context, MaterialPageRoute(builder: (_) => const SettingsScreen()))),
+          IconButton(
+            tooltip: 'Pengaturan',
+            icon: const Icon(Icons.settings_outlined),
+            onPressed: () => Navigator.push(
+              context,
+              MaterialPageRoute(builder: (_) => const SettingsScreen()),
+            ),
+          ),
         ],
       ),
       body: walletsAsync.when(
@@ -94,98 +46,175 @@ class _HomeScreenState extends ConsumerState<HomeScreen> {
             final categories = categoriesAsync.valueOrNull ?? [];
             final total = totalBalance(wallets, transactions);
             final now = DateTime.now();
-            final monthTx = transactions.where((t) => t.date.year == now.year && t.date.month == now.month && t.type != 'transfer');
-            final income = monthTx.where((t) => t.type == 'income').fold<int>(0, (s, t) => s + t.amount);
-            final expense = monthTx.where((t) => t.type == 'expense').fold<int>(0, (s, t) => s + t.amount);
+            final monthTx = transactions.where(
+              (t) =>
+                  t.date.year == now.year &&
+                  t.date.month == now.month &&
+                  t.type != 'transfer',
+            );
+            final income = monthTx
+                .where((t) => t.type == 'income')
+                .fold<int>(0, (s, t) => s + t.amount);
+            final expense = monthTx
+                .where((t) => t.type == 'expense')
+                .fold<int>(0, (s, t) => s + t.amount);
             final recent = transactions.take(6).toList();
 
             return AppFadeIn(
               child: ListView(
-              padding: const EdgeInsets.only(bottom: 110),
-              children: [
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 8, 20, 0),
-                  child: Text('Saldo', style: tt.labelLarge?.copyWith(color: cs.onSurfaceVariant)),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 2, 20, 0),
-                  child: Text(
-                    CurrencyFormat.idr(total),
-                    style: tt.headlineLarge?.copyWith(fontWeight: FontWeight.w800),
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(16, 20, 16, 0),
-                  child: Row(
-                    children: [
-                      Expanded(
-                        child: _ActionCard(
-                          label: 'Pemasukan',
-                          amount: income,
-                          color: AppColors.income,
-                          icon: Icons.arrow_downward_rounded,
-                          onTap: () => TransactionFormScreen.show(context, initialType: 'income'),
+                padding: const EdgeInsets.only(bottom: 110),
+                children: [
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 8, 16, 0),
+                    child: Card(
+                      margin: EdgeInsets.zero,
+                      child: Padding(
+                        padding: const EdgeInsets.all(20),
+                        child: Column(
+                          crossAxisAlignment: CrossAxisAlignment.start,
+                          children: [
+                            Text(
+                              'Saldo',
+                              style: tt.labelLarge?.copyWith(
+                                color: cs.onSurfaceVariant,
+                              ),
+                            ),
+                            const SizedBox(height: 6),
+                            Text(
+                              CurrencyFormat.idr(total),
+                              style: tt.headlineMedium?.copyWith(
+                                fontWeight: FontWeight.w600,
+                                color: cs.onSurface,
+                              ),
+                            ),
+                          ],
                         ),
                       ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _ActionCard(
-                          label: 'Pengeluaran',
-                          amount: expense,
-                          color: AppColors.expense,
-                          icon: Icons.arrow_upward_rounded,
-                          onTap: () => TransactionFormScreen.show(context, initialType: 'expense'),
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(16, 12, 16, 0),
+                    child: Row(
+                      children: [
+                        Expanded(
+                          child: _MonthSummaryCard(
+                            label: 'Pemasukan',
+                            amount: income,
+                            icon: Icons.south_west_rounded,
+                            color: AppColors.income,
+                            onTap: () => TransactionFormScreen.show(
+                              context,
+                              initialType: 'income',
+                            ),
+                          ),
+                        ),
+                        const SizedBox(width: 12),
+                        Expanded(
+                          child: _MonthSummaryCard(
+                            label: 'Pengeluaran',
+                            amount: expense,
+                            icon: Icons.north_east_rounded,
+                            color: AppColors.expense,
+                            onTap: () => TransactionFormScreen.show(
+                              context,
+                              initialType: 'expense',
+                            ),
+                          ),
+                        ),
+                      ],
+                    ),
+                  ),
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(20, 24, 20, 4),
+                    child: Text('Transaksi Terbaru', style: tt.titleMedium),
+                  ),
+                  if (recent.isEmpty)
+                    Padding(
+                      padding: const EdgeInsets.fromLTRB(20, 12, 20, 0),
+                      child: Text(
+                        'Belum ada transaksi.',
+                        style: tt.bodyMedium?.copyWith(
+                          color: cs.onSurfaceVariant,
                         ),
                       ),
-                    ],
-                  ),
-                ),
-                Padding(
-                  padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
-                  child: Text('Transaksi Terbaru', style: tt.titleMedium),
-                ),
-                if (recent.isEmpty)
-                  Padding(padding: const EdgeInsets.all(20), child: Text('Belum ada transaksi.', style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant)))
-                else
-                  ...recent.map((tx) {
-                    final cat = categories.where((c) => c.id == tx.categoryId).firstOrNull;
-                    final isIncome = tx.type == 'income';
-                    final isTransfer = tx.type == 'transfer';
-                    final sign = isIncome ? '+' : (isTransfer ? '' : '-');
-                    final color = isIncome ? AppColors.income : (isTransfer ? AppColors.transfer : AppColors.expense);
-                    final title = tx.title.isNotEmpty ? tx.title : (isTransfer ? 'Transfer' : (cat?.name ?? 'Tanpa kategori'));
-                    return ListTile(
-                      contentPadding: const EdgeInsets.symmetric(horizontal: 20, vertical: 2),
-                      leading: CircleAvatar(
-                        backgroundColor: color.withValues(alpha: 0.12),
-                        child: Icon(isTransfer ? Icons.swap_horiz : (isIncome ? Icons.south_west : Icons.north_east), color: color, size: 20),
-                      ),
-                      title: Text(title, style: tt.titleSmall),
-                      subtitle: Text(DateFormat('dd MMM yyyy', 'id_ID').format(tx.date)),
-                      trailing: Text('$sign${CurrencyFormat.idr(tx.amount)}', style: tt.titleSmall?.copyWith(color: color, fontWeight: FontWeight.w700)),
-                      onTap: () => TransactionFormScreen.show(context, transaction: tx),
-                    );
-                  }),
-              ],
-            ),
+                    )
+                  else
+                    ...recent.map((tx) {
+                      final cat = categories
+                          .where((c) => c.id == tx.categoryId)
+                          .firstOrNull;
+                      final isIncome = tx.type == 'income';
+                      final isTransfer = tx.type == 'transfer';
+                      final sign = isIncome ? '+' : (isTransfer ? '' : '-');
+                      final color = isIncome
+                          ? AppColors.income
+                          : (isTransfer
+                                ? AppColors.transfer
+                                : AppColors.expense);
+                      final iconColor = cat != null && !isTransfer
+                          ? Color(cat.color)
+                          : color;
+                      final iconData = cat != null && !isTransfer
+                          ? AppIcons.resolve(cat.icon)
+                          : (isTransfer
+                                ? Icons.swap_horiz_rounded
+                                : (isIncome
+                                      ? Icons.south_west_rounded
+                                      : Icons.north_east_rounded));
+                      final title = tx.title.isNotEmpty
+                          ? tx.title
+                          : (isTransfer
+                                ? 'Transfer'
+                                : (cat?.name ?? 'Tanpa kategori'));
+                      return ListTile(
+                        contentPadding: const EdgeInsets.symmetric(
+                          horizontal: 20,
+                          vertical: 2,
+                        ),
+                        leading: CircleAvatar(
+                          backgroundColor: iconColor.withValues(alpha: 0.12),
+                          child: Icon(iconData, color: iconColor, size: 20),
+                        ),
+                        title: Text(title, style: tt.titleSmall),
+                        subtitle: Text(
+                          DateFormat('dd MMM yyyy', 'id_ID').format(tx.date),
+                        ),
+                        trailing: Text(
+                          '$sign${CurrencyFormat.idr(tx.amount)}',
+                          style: tt.titleSmall?.copyWith(
+                            color: color,
+                            fontWeight: FontWeight.w600,
+                          ),
+                        ),
+                        onTap: () => TransactionFormScreen.show(
+                          context,
+                          transaction: tx,
+                        ),
+                      );
+                    }),
+                ],
+              ),
             );
           },
         ),
-      ),
-      floatingActionButton: FloatingActionButton(
-        onPressed: () => TransactionFormScreen.show(context),
-        child: const Icon(Icons.add),
       ),
     );
   }
 }
 
-class _ActionCard extends StatelessWidget {
-  const _ActionCard({required this.label, required this.amount, required this.color, required this.icon, required this.onTap});
+class _MonthSummaryCard extends StatelessWidget {
+  const _MonthSummaryCard({
+    required this.label,
+    required this.amount,
+    required this.icon,
+    required this.color,
+    required this.onTap,
+  });
+
   final String label;
   final int amount;
-  final Color color;
   final IconData icon;
+  final Color color;
   final VoidCallback onTap;
 
   @override
@@ -193,26 +222,39 @@ class _ActionCard extends StatelessWidget {
     final tt = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
     return Material(
-      color: color.withValues(alpha: 0.10),
-      borderRadius: BorderRadius.circular(20),
+      color: cs.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(16),
+        side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.4)),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
-        borderRadius: BorderRadius.circular(20),
         onTap: onTap,
         child: Padding(
           padding: const EdgeInsets.all(16),
           child: Column(
             crossAxisAlignment: CrossAxisAlignment.start,
             children: [
-              Container(
-                width: 36,
-                height: 36,
-                decoration: BoxDecoration(color: color.withValues(alpha: 0.16), borderRadius: BorderRadius.circular(12)),
-                child: Icon(icon, color: color, size: 20),
+              Row(
+                children: [
+                  Icon(icon, color: color, size: 16),
+                  const SizedBox(width: 6),
+                  Text(
+                    label,
+                    style: tt.labelLarge?.copyWith(color: cs.onSurfaceVariant),
+                  ),
+                ],
               ),
-              const SizedBox(height: 12),
-              Text(label, style: tt.labelLarge?.copyWith(color: cs.onSurfaceVariant)),
-              const SizedBox(height: 2),
-              Text(CurrencyFormat.compactIdr(amount), style: tt.titleMedium?.copyWith(fontWeight: FontWeight.w800, color: color)),
+              const SizedBox(height: 8),
+              Text(
+                CurrencyFormat.compactIdr(amount),
+                style: tt.titleMedium?.copyWith(
+                  fontWeight: FontWeight.w600,
+                  color: color,
+                ),
+                maxLines: 1,
+                overflow: TextOverflow.ellipsis,
+              ),
             ],
           ),
         ),

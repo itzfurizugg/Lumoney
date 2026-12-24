@@ -19,25 +19,32 @@ final walletsProvider = StreamProvider<List<Wallet>>((ref) {
 
 final categoriesProvider = StreamProvider<List<Category>>((ref) {
   final db = ref.watch(databaseProvider);
-  return (db.select(db.categories)..orderBy([(c) => OrderingTerm.asc(c.name)])).watch();
+  return (db.select(
+    db.categories,
+  )..orderBy([(c) => OrderingTerm.asc(c.name)])).watch();
 });
 
 final transactionsProvider = StreamProvider<List<Transaction>>((ref) {
   final db = ref.watch(databaseProvider);
-  return (db.select(db.transactions)
-        ..orderBy([(t) => OrderingTerm.desc(t.date), (t) => OrderingTerm.desc(t.createdAt)]))
+  return (db.select(db.transactions)..orderBy([
+        (t) => OrderingTerm.desc(t.date),
+        (t) => OrderingTerm.desc(t.createdAt),
+      ]))
       .watch();
 });
 
 final savingsGoalsProvider = StreamProvider<List<SavingsGoal>>((ref) {
   final db = ref.watch(databaseProvider);
-  return (db.select(db.savingsGoals)..orderBy([(g) => OrderingTerm.desc(g.createdAt)])).watch();
+  return (db.select(
+    db.savingsGoals,
+  )..orderBy([(g) => OrderingTerm.desc(g.createdAt)])).watch();
 });
 
-final savingsEntriesProvider = StreamProvider.family<List<SavingsEntry>, String>((ref, goalId) {
-  final db = ref.watch(databaseProvider);
-  return (db.select(db.savingsEntries)
-        ..where((e) => e.goalId.equals(goalId))
-        ..orderBy([(e) => OrderingTerm.desc(e.date)]))
-      .watch();
-});
+final savingsEntriesProvider =
+    StreamProvider.family<List<SavingsEntry>, String>((ref, goalId) {
+      final db = ref.watch(databaseProvider);
+      return (db.select(db.savingsEntries)
+            ..where((e) => e.goalId.equals(goalId))
+            ..orderBy([(e) => OrderingTerm.desc(e.date)]))
+          .watch();
+    });

@@ -6,34 +6,53 @@ import '../../core/utils/rupiah_input_formatter.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/transaction_repository.dart';
+import '../../shared/app_icons.dart';
+import '../../shared/widgets/rupiah_field.dart';
 
 class TransactionFormScreen extends ConsumerStatefulWidget {
-  const TransactionFormScreen({super.key, this.transaction, this.scrollController, this.initialType});
+  const TransactionFormScreen({
+    super.key,
+    this.transaction,
+    this.scrollController,
+    this.initialType,
+  });
   final Transaction? transaction;
   final ScrollController? scrollController;
   final String? initialType;
 
-  static Future<void> show(BuildContext context, {Transaction? transaction, String? initialType}) {
+  static Future<void> show(
+    BuildContext context, {
+    Transaction? transaction,
+    String? initialType,
+  }) {
     return showModalBottomSheet(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
-      sheetAnimationStyle: AnimationStyle(duration: const Duration(milliseconds: 500), reverseDuration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic),
-      builder: (_) => TransactionFormScreen(transaction: transaction, initialType: initialType),
+      sheetAnimationStyle: AnimationStyle(
+        duration: const Duration(milliseconds: 500),
+        reverseDuration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      ),
+      builder: (_) => TransactionFormScreen(
+        transaction: transaction,
+        initialType: initialType,
+      ),
     );
   }
 
   @override
-  ConsumerState<TransactionFormScreen> createState() => _TransactionFormScreenState();
+  ConsumerState<TransactionFormScreen> createState() =>
+      _TransactionFormScreenState();
 }
 
 class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   final _titleCtrl = TextEditingController();
   final _amountCtrl = TextEditingController();
   final _noteCtrl = TextEditingController();
-  final _amountFocus = FocusNode();
   final _titleFocus = FocusNode();
   String _type = 'expense';
   String? _walletId;
@@ -67,7 +86,6 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     _titleCtrl.dispose();
     _amountCtrl.dispose();
     _noteCtrl.dispose();
-    _amountFocus.dispose();
     _titleFocus.dispose();
     super.dispose();
   }
@@ -83,15 +101,15 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
 
   void _focusForPage(int page) {
     if (!mounted) return;
-    if (page == 0) {
-      _amountFocus.requestFocus();
-    } else if (page == 2) {
+    if (page == 2) {
       _titleFocus.requestFocus();
     }
   }
 
   void _nextFromAmount() {
-    final n = int.tryParse(_amountCtrl.text.replaceAll('.', '').replaceAll(',', ''));
+    final n = int.tryParse(
+      _amountCtrl.text.replaceAll('.', '').replaceAll(',', ''),
+    );
     if (n == null || n <= 0) {
       _snack('Nominal harus lebih dari 0');
       return;
@@ -119,18 +137,31 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
   Widget build(BuildContext context) {
     final wallets = ref.watch(walletsProvider).valueOrNull ?? [];
     final categories = ref.watch(categoriesProvider).valueOrNull ?? [];
-    final filteredCategories = categories.where((c) => c.type == _type).toList();
+    final filteredCategories = categories
+        .where((c) => c.type == _type)
+        .toList();
     final tt = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
     final isEdit = widget.transaction != null;
+    final formTitle = isEdit
+        ? 'Edit Transaksi'
+        : switch (_type) {
+            'income' => 'Tambah Dana Masuk',
+            'transfer' => 'Transfer',
+            _ => 'Tambah Dana Keluar',
+          };
 
     if (_walletId == null && wallets.isNotEmpty) _walletId = wallets.first.id;
-    if (_type != 'transfer' && _categoryId != null && filteredCategories.every((c) => c.id != _categoryId)) {
+    if (_type != 'transfer' &&
+        _categoryId != null &&
+        filteredCategories.every((c) => c.id != _categoryId)) {
       _categoryId = null;
     }
 
     return Padding(
-      padding: EdgeInsets.only(bottom: MediaQuery.of(context).viewInsets.bottom),
+      padding: EdgeInsets.only(
+        bottom: MediaQuery.of(context).viewInsets.bottom,
+      ),
       child: Column(
         mainAxisSize: MainAxisSize.min,
         crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -139,8 +170,11 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             padding: const EdgeInsets.fromLTRB(20, 0, 8, 0),
             child: Row(
               children: [
-                Expanded(child: Text(isEdit ? 'Edit Transaksi' : 'Tambah Transaksi', style: tt.titleLarge)),
-                IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
+                Expanded(child: Text(formTitle, style: tt.titleLarge)),
+                IconButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close),
+                ),
               ],
             ),
           ),
@@ -155,7 +189,9 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                       curve: Curves.easeOutCubic,
                       height: 4,
                       decoration: BoxDecoration(
-                        color: i <= _page ? cs.primary : cs.surfaceContainerHighest,
+                        color: i <= _page
+                            ? cs.primary
+                            : cs.surfaceContainerHighest,
                         borderRadius: BorderRadius.circular(999),
                       ),
                     ),
@@ -166,7 +202,9 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             ),
           ),
           ConstrainedBox(
-            constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.75),
+            constraints: BoxConstraints(
+              maxHeight: MediaQuery.sizeOf(context).height * 0.75,
+            ),
             child: AnimatedSize(
               duration: const Duration(milliseconds: 250),
               curve: Curves.easeOutCubic,
@@ -191,7 +229,12 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                     padding: const EdgeInsets.fromLTRB(20, 8, 20, 20),
                     child: switch (_page) {
                       0 => _buildAmountPage(tt, cs),
-                      1 => _buildWalletCategoryPage(tt, cs, wallets, filteredCategories),
+                      1 => _buildWalletCategoryPage(
+                        tt,
+                        cs,
+                        wallets,
+                        filteredCategories,
+                      ),
                       _ => _buildDetailsPage(tt, cs, isEdit),
                     },
                   ),
@@ -211,27 +254,9 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
       children: [
         Text('Nominal', style: tt.titleMedium),
         const SizedBox(height: 12),
-        SegmentedButton<String>(
-          segments: const [
-            ButtonSegment(value: 'expense', label: Text('Keluar')),
-            ButtonSegment(value: 'income', label: Text('Masuk')),
-            ButtonSegment(value: 'transfer', label: Text('Transfer')),
-          ],
-          selected: {_type},
-          onSelectionChanged: (s) => setState(() {
-            _type = s.first;
-            _categoryId = null;
-            if (_type != 'transfer') _toWalletId = null;
-          }),
-        ),
-        const SizedBox(height: 24),
-        TextFormField(
+        RupiahField(
           controller: _amountCtrl,
-          focusNode: _amountFocus,
-          keyboardType: TextInputType.number,
-          inputFormatters: [RupiahInputFormatter()],
-          autofocus: true,
-          style: tt.headlineMedium?.copyWith(fontWeight: FontWeight.w800),
+          style: tt.headlineMedium?.copyWith(fontWeight: FontWeight.w600),
           decoration: InputDecoration(
             labelText: 'Nominal (Rp)',
             prefixText: 'Rp ',
@@ -244,12 +269,20 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     );
   }
 
-  Widget _buildWalletCategoryPage(TextTheme tt, ColorScheme cs, List wallets, List filteredCategories) {
+  Widget _buildWalletCategoryPage(
+    TextTheme tt,
+    ColorScheme cs,
+    List wallets,
+    List filteredCategories,
+  ) {
     return Column(
       mainAxisSize: MainAxisSize.min,
       crossAxisAlignment: CrossAxisAlignment.stretch,
       children: [
-        Text(_type == 'transfer' ? 'Dari dompet' : 'Dompet', style: tt.titleMedium),
+        Text(
+          _type == 'transfer' ? 'Dari dompet' : 'Dompet',
+          style: tt.titleMedium,
+        ),
         const SizedBox(height: 10),
         Wrap(
           spacing: 8,
@@ -257,6 +290,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           children: [
             for (final w in wallets)
               ChoiceChip(
+                avatar: Icon(AppIcons.resolve(w.icon), size: 16),
                 label: Text(w.name),
                 selected: _walletId == w.id,
                 onSelected: (_) => setState(() {
@@ -276,6 +310,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             children: [
               for (final w in wallets.where((w) => w.id != _walletId))
                 ChoiceChip(
+                  avatar: Icon(AppIcons.resolve(w.icon), size: 16),
                   label: Text(w.name),
                   selected: _toWalletId == w.id,
                   onSelected: (_) => setState(() => _toWalletId = w.id),
@@ -291,6 +326,7 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             children: [
               for (final c in filteredCategories)
                 ChoiceChip(
+                  avatar: Icon(AppIcons.resolve(c.icon), size: 16),
                   label: Text(c.name),
                   selected: _categoryId == c.id,
                   onSelected: (_) => setState(() => _categoryId = c.id),
@@ -301,9 +337,19 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
         const SizedBox(height: 32),
         Row(
           children: [
-            Expanded(child: OutlinedButton(onPressed: () => _goTo(0), child: const Text('Kembali'))),
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => _goTo(0),
+                child: const Text('Kembali'),
+              ),
+            ),
             const SizedBox(width: 12),
-            Expanded(child: FilledButton(onPressed: _nextFromWallet, child: const Text('Lanjut'))),
+            Expanded(
+              child: FilledButton(
+                onPressed: _nextFromWallet,
+                child: const Text('Lanjut'),
+              ),
+            ),
           ],
         ),
       ],
@@ -333,22 +379,50 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
         ListTile(
           contentPadding: EdgeInsets.zero,
           title: const Text('Tanggal'),
-          subtitle: Text(DateFormat('dd MMM yyyy, HH:mm', 'id_ID').format(_date)),
+          subtitle: Text(
+            DateFormat('dd MMM yyyy, HH:mm', 'id_ID').format(_date),
+          ),
           trailing: Icon(Icons.calendar_today, color: cs.onSurfaceVariant),
           onTap: () async {
-            final d = await showDatePicker(context: context, initialDate: _date, firstDate: DateTime(2000), lastDate: DateTime(2100));
+            final d = await showDatePicker(
+              context: context,
+              initialDate: _date,
+              firstDate: DateTime(2000),
+              lastDate: DateTime(2100),
+            );
             if (d == null || !mounted) return;
-            final t = await showTimePicker(context: context, initialTime: TimeOfDay.fromDateTime(_date));
+            final t = await showTimePicker(
+              context: context,
+              initialTime: TimeOfDay.fromDateTime(_date),
+            );
             if (!mounted) return;
-            setState(() => _date = DateTime(d.year, d.month, d.day, t?.hour ?? _date.hour, t?.minute ?? _date.minute));
+            setState(
+              () => _date = DateTime(
+                d.year,
+                d.month,
+                d.day,
+                t?.hour ?? _date.hour,
+                t?.minute ?? _date.minute,
+              ),
+            );
           },
         ),
         const SizedBox(height: 24),
         Row(
           children: [
-            Expanded(child: OutlinedButton(onPressed: () => _goTo(1), child: const Text('Kembali'))),
+            Expanded(
+              child: OutlinedButton(
+                onPressed: () => _goTo(1),
+                child: const Text('Kembali'),
+              ),
+            ),
             const SizedBox(width: 12),
-            Expanded(child: FilledButton(onPressed: _saving ? null : _save, child: Text(_saving ? 'Menyimpan...' : 'Simpan'))),
+            Expanded(
+              child: FilledButton(
+                onPressed: _saving ? null : _save,
+                child: Text(_saving ? 'Menyimpan...' : 'Simpan'),
+              ),
+            ),
           ],
         ),
       ],
@@ -365,7 +439,9 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
       _snack('Pilih dompet terlebih dahulu');
       return;
     }
-    final amount = int.tryParse(_amountCtrl.text.replaceAll('.', '').replaceAll(',', ''));
+    final amount = int.tryParse(
+      _amountCtrl.text.replaceAll('.', '').replaceAll(',', ''),
+    );
     if (amount == null || amount <= 0) {
       _snack('Nominal harus lebih dari 0');
       return;

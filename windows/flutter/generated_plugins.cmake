@@ -3,7 +3,9 @@
 #
 
 list(APPEND FLUTTER_PLUGIN_LIST
+  dynamic_color
   file_selector_windows
+  speech_to_text_windows
   sqlite3_flutter_libs
 )
 

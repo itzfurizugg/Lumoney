@@ -1,5 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:flutter_test/flutter_test.dart';
+import 'package:intl/date_symbol_data_local.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
 import 'package:lumoney/app/app.dart';
@@ -7,6 +8,10 @@ import 'package:lumoney/data/database/app_database.dart';
 import 'package:lumoney/data/providers.dart';
 
 void main() {
+  setUpAll(() async {
+    await initializeDateFormatting('id_ID', null);
+  });
+
   testWidgets('App boots and shows navigation', (WidgetTester tester) async {
     SharedPreferences.setMockInitialValues({'setup_done': true});
 
@@ -24,7 +29,7 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Beranda'), findsWidgets);
-    expect(find.text('Transaksi'), findsWidgets);
+    expect(find.text('Dompet'), findsWidgets);
     expect(find.text('Celengan'), findsWidgets);
     expect(find.text('Wawasan'), findsWidgets);
   });

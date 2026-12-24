@@ -5,7 +5,10 @@ import '../../core/utils/rupiah_input_formatter.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/wallet_repository.dart';
+import '../../shared/app_icons.dart';
 import '../../shared/widgets/app_bar_back_button.dart';
+import '../../shared/widgets/icon_color_picker.dart';
+import '../../shared/widgets/rupiah_field.dart';
 
 class WalletFormScreen extends ConsumerStatefulWidget {
   const WalletFormScreen({super.key, this.wallet});
@@ -19,14 +22,14 @@ class _WalletFormScreenState extends ConsumerState<WalletFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameCtrl = TextEditingController();
   final _balanceCtrl = TextEditingController(text: '0');
-  String _icon = 'account_balance_wallet';
+  String _icon = 'wallet';
   int _color = 0xFF1565C0;
   bool _saving = false;
 
   static const _presets = <({String label, String icon, int color})>[
-    (label: 'Cash', icon: 'payments', color: 0xFF2E7D32),
-    (label: 'Bank', icon: 'account_balance', color: 0xFF1565C0),
-    (label: 'E-Wallet', icon: 'account_balance_wallet', color: 0xFF00897B),
+    (label: 'Cash', icon: 'cash', color: 0xFF2E7D32),
+    (label: 'Bank', icon: 'bank', color: 0xFF1565C0),
+    (label: 'E-Wallet', icon: 'wallet', color: 0xFF00897B),
   ];
 
   @override
@@ -35,8 +38,10 @@ class _WalletFormScreenState extends ConsumerState<WalletFormScreen> {
     final w = widget.wallet;
     if (w != null) {
       _nameCtrl.text = w.name;
-      _balanceCtrl.text = RupiahInputFormatter.format(w.initialBalance.toString());
-      _icon = w.icon;
+      _balanceCtrl.text = RupiahInputFormatter.format(
+        w.initialBalance.toString(),
+      );
+      _icon = AppIcons.canonicalKey(w.icon);
       _color = w.color;
     }
   }
@@ -63,7 +68,7 @@ class _WalletFormScreenState extends ConsumerState<WalletFormScreen> {
           padding: const EdgeInsets.all(16),
           children: [
             if (!isEdit) ...[
-              const Text('Tipe cepat', style: TextStyle(fontWeight: FontWeight.bold)),
+              Text('Tipe cepat', style: Theme.of(context).textTheme.titleSmall),
               const SizedBox(height: 8),
               Wrap(
                 spacing: 8,
@@ -85,38 +90,31 @@ class _WalletFormScreenState extends ConsumerState<WalletFormScreen> {
             TextFormField(
               controller: _nameCtrl,
               decoration: const InputDecoration(labelText: 'Nama dompet'),
-              validator: (v) => (v == null || v.trim().isEmpty) ? 'Nama wajib diisi' : null,
+              validator: (v) =>
+                  (v == null || v.trim().isEmpty) ? 'Nama wajib diisi' : null,
               onChanged: (_) => setState(() {}),
             ),
             const SizedBox(height: 12),
-            TextFormField(
+            RupiahField(
               controller: _balanceCtrl,
-              decoration: const InputDecoration(labelText: 'Saldo awal (Rp)', prefixText: 'Rp '),
-              keyboardType: TextInputType.number,
-              inputFormatters: [RupiahInputFormatter()],
+              decoration: const InputDecoration(
+                labelText: 'Saldo awal (Rp)',
+                prefixText: 'Rp ',
+              ),
               validator: (v) {
-                final n = int.tryParse((v ?? '').replaceAll('.', '').replaceAll(',', ''));
+                final n = int.tryParse(
+                  (v ?? '').replaceAll('.', '').replaceAll(',', ''),
+                );
                 if (n == null || n < 0) return 'Saldo tidak valid';
                 return null;
               },
             ),
-            const SizedBox(height: 16),
-            const Text('Warna', style: TextStyle(fontWeight: FontWeight.bold)),
-            const SizedBox(height: 8),
-            Wrap(
-              spacing: 8,
-              runSpacing: 8,
-              children: [
-                for (final c in [0xFF1565C0, 0xFF2E7D32, 0xFF00897B, 0xFFEF6C00, 0xFF6A1B9A, 0xFFC62828, 0xFF455A64])
-                  GestureDetector(
-                    onTap: () => setState(() => _color = c),
-                    child: CircleAvatar(
-                      radius: 18,
-                      backgroundColor: Color(c),
-                      child: _color == c ? const Icon(Icons.check, color: Colors.white, size: 18) : null,
-                    ),
-                  ),
-              ],
+            const SizedBox(height: 22),
+            IconColorPicker(
+              icon: _icon,
+              color: _color,
+              onIconChanged: (icon) => setState(() => _icon = icon),
+              onColorChanged: (color) => setState(() => _color = color),
             ),
             const SizedBox(height: 24),
             FilledButton(
@@ -133,12 +131,25 @@ class _WalletFormScreenState extends ConsumerState<WalletFormScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     final repo = WalletRepository(ref.read(databaseProvider));
-    final balance = int.parse(_balanceCtrl.text.replaceAll('.', '').replaceAll(',', ''));
+    final balance = int.parse(
+      _balanceCtrl.text.replaceAll('.', '').replaceAll(',', ''),
+    );
     final w = widget.wallet;
     if (w == null) {
-      await repo.create(name: _nameCtrl.text.trim(), icon: _icon, color: _color, initialBalance: balance);
+      await repo.create(
+        name: _nameCtrl.text.trim(),
+        icon: _icon,
+        color: _color,
+        initialBalance: balance,
+      );
     } else {
-      await repo.updateWallet(w, name: _nameCtrl.text.trim(), icon: _icon, color: _color, initialBalance: balance);
+      await repo.updateWallet(
+        w,
+        name: _nameCtrl.text.trim(),
+        icon: _icon,
+        color: _color,
+        initialBalance: balance,
+      );
     }
     if (mounted) Navigator.of(context).pop(true);
   }

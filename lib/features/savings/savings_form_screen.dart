@@ -9,6 +9,7 @@ import '../../core/utils/rupiah_input_formatter.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/savings_repository.dart';
+import '../../shared/widgets/rupiah_field.dart';
 
 class SavingsFormScreen extends ConsumerStatefulWidget {
   const SavingsFormScreen({super.key, this.goal, this.scrollController});
@@ -22,7 +23,12 @@ class SavingsFormScreen extends ConsumerStatefulWidget {
       useSafeArea: true,
       showDragHandle: true,
       backgroundColor: Theme.of(context).colorScheme.surface,
-      sheetAnimationStyle: AnimationStyle(duration: const Duration(milliseconds: 500), reverseDuration: const Duration(milliseconds: 350), curve: Curves.easeOutCubic, reverseCurve: Curves.easeInCubic),
+      sheetAnimationStyle: AnimationStyle(
+        duration: const Duration(milliseconds: 500),
+        reverseDuration: const Duration(milliseconds: 350),
+        curve: Curves.easeOutCubic,
+        reverseCurve: Curves.easeInCubic,
+      ),
       builder: (_) => SavingsFormScreen(goal: goal),
     );
   }
@@ -66,7 +72,12 @@ class _SavingsFormScreenState extends ConsumerState<SavingsFormScreen> {
     final tt = Theme.of(context).textTheme;
     final cs = Theme.of(context).colorScheme;
     return Padding(
-      padding: EdgeInsets.only(left: 20, right: 20, top: 0, bottom: MediaQuery.of(context).viewInsets.bottom + 20),
+      padding: EdgeInsets.only(
+        left: 20,
+        right: 20,
+        top: 0,
+        bottom: MediaQuery.of(context).viewInsets.bottom + 20,
+      ),
       child: Form(
         key: _formKey,
         child: Column(
@@ -75,81 +86,150 @@ class _SavingsFormScreenState extends ConsumerState<SavingsFormScreen> {
           children: [
             Row(
               children: [
-                Expanded(child: Text(widget.goal == null ? 'Buat Celengan' : 'Edit Celengan', style: tt.titleLarge)),
-                IconButton(onPressed: () => Navigator.of(context).pop(), icon: const Icon(Icons.close)),
+                Expanded(
+                  child: Text(
+                    widget.goal == null ? 'Buat Celengan' : 'Edit Celengan',
+                    style: tt.titleLarge,
+                  ),
+                ),
+                IconButton(
+                  onPressed: () => Navigator.of(context).pop(),
+                  icon: const Icon(Icons.close),
+                ),
               ],
             ),
             const SizedBox(height: 8),
             Flexible(
               child: ConstrainedBox(
-                constraints: BoxConstraints(maxHeight: MediaQuery.sizeOf(context).height * 0.75),
+                constraints: BoxConstraints(
+                  maxHeight: MediaQuery.sizeOf(context).height * 0.75,
+                ),
                 child: SingleChildScrollView(
                   child: Column(
                     crossAxisAlignment: CrossAxisAlignment.stretch,
                     children: [
-                  GestureDetector(
-                    onTap: _pickImage,
-                    child: Container(
-                      height: 160,
-                      decoration: BoxDecoration(
-                        color: cs.surfaceContainerLow,
-                        borderRadius: BorderRadius.circular(16),
-                        border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.4)),
-                        image: _imagePath != null && File(_imagePath!).existsSync()
-                            ? DecorationImage(image: FileImage(File(_imagePath!)), fit: BoxFit.cover)
+                      GestureDetector(
+                        onTap: _pickImage,
+                        child: Container(
+                          height: 160,
+                          decoration: BoxDecoration(
+                            color: cs.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: cs.outlineVariant.withValues(alpha: 0.4),
+                            ),
+                            image:
+                                _imagePath != null &&
+                                    File(_imagePath!).existsSync()
+                                ? DecorationImage(
+                                    image: FileImage(File(_imagePath!)),
+                                    fit: BoxFit.cover,
+                                  )
+                                : null,
+                          ),
+                          child: _imagePath == null
+                              ? Column(
+                                  mainAxisAlignment: MainAxisAlignment.center,
+                                  children: [
+                                    Icon(
+                                      Icons.add_a_photo,
+                                      size: 36,
+                                      color: cs.onSurfaceVariant,
+                                    ),
+                                    const SizedBox(height: 8),
+                                    Text(
+                                      'Tambah gambar target',
+                                      style: TextStyle(
+                                        color: cs.onSurfaceVariant,
+                                      ),
+                                    ),
+                                  ],
+                                )
+                              : null,
+                        ),
+                      ),
+                      const SizedBox(height: 16),
+                      TextFormField(
+                        controller: _nameCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Nama celengan',
+                        ),
+                        validator: (v) => (v == null || v.trim().isEmpty)
+                            ? 'Nama wajib diisi'
                             : null,
                       ),
-                      child: _imagePath == null
-                          ? Column(mainAxisAlignment: MainAxisAlignment.center, children: [Icon(Icons.add_a_photo, size: 36, color: cs.onSurfaceVariant), const SizedBox(height: 8), Text('Tambah gambar target', style: TextStyle(color: cs.onSurfaceVariant))])
-                          : null,
-                    ),
-                  ),
-                  const SizedBox(height: 16),
-                  TextFormField(
-                    controller: _nameCtrl,
-                    decoration: const InputDecoration(labelText: 'Nama celengan'),
-                    validator: (v) => (v == null || v.trim().isEmpty) ? 'Nama wajib diisi' : null,
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _purposeCtrl,
-                    decoration: const InputDecoration(labelText: 'Tujuan / deskripsi'),
-                    maxLines: 2,
-                  ),
-                  const SizedBox(height: 12),
-                  TextFormField(
-                    controller: _targetCtrl,
-                    decoration: const InputDecoration(labelText: 'Target nominal (Rp)', prefixText: 'Rp '),
-                    keyboardType: TextInputType.number,
-                    inputFormatters: [RupiahInputFormatter()],
-                    validator: (v) {
-                      final n = int.tryParse((v ?? '').replaceAll('.', '').replaceAll(',', ''));
-                      if (n == null || n <= 0) return 'Target harus lebih dari 0';
-                      return null;
-                    },
-                  ),
-                  const SizedBox(height: 12),
-                  ListTile(
-                    contentPadding: EdgeInsets.zero,
-                    title: const Text('Tenggat (opsional)'),
-                    subtitle: Text(_deadline == null ? 'Tidak ada tenggat' : '${_deadline!.day}/${_deadline!.month}/${_deadline!.year}'),
-                    trailing: Row(mainAxisSize: MainAxisSize.min, children: [
-                      if (_deadline != null) IconButton(icon: const Icon(Icons.clear), onPressed: () => setState(() => _deadline = null)),
-                      Icon(Icons.calendar_today, color: cs.onSurfaceVariant),
-                    ]),
-                    onTap: () async {
-                      final d = await showDatePicker(context: context, initialDate: _deadline ?? DateTime.now().add(const Duration(days: 30)), firstDate: DateTime.now(), lastDate: DateTime(2100));
-                      if (d != null) setState(() => _deadline = d);
-                    },
-                  ),
-                  const SizedBox(height: 20),
+                      const SizedBox(height: 12),
+                      TextFormField(
+                        controller: _purposeCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Tujuan / deskripsi',
+                        ),
+                        maxLines: 2,
+                      ),
+                      const SizedBox(height: 12),
+                      RupiahField(
+                        controller: _targetCtrl,
+                        decoration: const InputDecoration(
+                          labelText: 'Target nominal (Rp)',
+                          prefixText: 'Rp ',
+                        ),
+                        validator: (v) {
+                          final n = int.tryParse(
+                            (v ?? '').replaceAll('.', '').replaceAll(',', ''),
+                          );
+                          if (n == null || n <= 0) {
+                            return 'Target harus lebih dari 0';
+                          }
+                          return null;
+                        },
+                      ),
+                      const SizedBox(height: 12),
+                      ListTile(
+                        contentPadding: EdgeInsets.zero,
+                        title: const Text('Tenggat (opsional)'),
+                        subtitle: Text(
+                          _deadline == null
+                              ? 'Tidak ada tenggat'
+                              : '${_deadline!.day}/${_deadline!.month}/${_deadline!.year}',
+                        ),
+                        trailing: Row(
+                          mainAxisSize: MainAxisSize.min,
+                          children: [
+                            if (_deadline != null)
+                              IconButton(
+                                icon: const Icon(Icons.clear),
+                                onPressed: () =>
+                                    setState(() => _deadline = null),
+                              ),
+                            Icon(
+                              Icons.calendar_today,
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ],
+                        ),
+                        onTap: () async {
+                          final d = await showDatePicker(
+                            context: context,
+                            initialDate:
+                                _deadline ??
+                                DateTime.now().add(const Duration(days: 30)),
+                            firstDate: DateTime.now(),
+                            lastDate: DateTime(2100),
+                          );
+                          if (d != null) setState(() => _deadline = d);
+                        },
+                      ),
+                      const SizedBox(height: 20),
                     ],
                   ),
                 ),
               ),
             ),
             const SizedBox(height: 8),
-            FilledButton(onPressed: _saving ? null : _save, child: Text(_saving ? 'Menyimpan...' : 'Simpan')),
+            FilledButton(
+              onPressed: _saving ? null : _save,
+              child: Text(_saving ? 'Menyimpan...' : 'Simpan'),
+            ),
           ],
         ),
       ),
@@ -158,7 +238,10 @@ class _SavingsFormScreenState extends ConsumerState<SavingsFormScreen> {
 
   Future<void> _pickImage() async {
     final picker = ImagePicker();
-    final picked = await picker.pickImage(source: ImageSource.gallery, imageQuality: 85);
+    final picked = await picker.pickImage(
+      source: ImageSource.gallery,
+      imageQuality: 85,
+    );
     if (picked == null) return;
     final savedPath = await ImageStorage.saveImage(File(picked.path));
     if (mounted) setState(() => _imagePath = savedPath);
@@ -168,7 +251,9 @@ class _SavingsFormScreenState extends ConsumerState<SavingsFormScreen> {
     if (!_formKey.currentState!.validate()) return;
     setState(() => _saving = true);
     final repo = SavingsRepository(ref.read(databaseProvider));
-    final target = int.parse(_targetCtrl.text.replaceAll('.', '').replaceAll(',', ''));
+    final target = int.parse(
+      _targetCtrl.text.replaceAll('.', '').replaceAll(',', ''),
+    );
     final g = widget.goal;
     if (g == null) {
       await repo.createGoal(

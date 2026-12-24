@@ -6,7 +6,9 @@ int walletBalance(Wallet wallet, List<Transaction> transactions) {
     if (tx.type == 'income' && tx.walletId == wallet.id) balance += tx.amount;
     if (tx.type == 'expense' && tx.walletId == wallet.id) balance -= tx.amount;
     if (tx.type == 'transfer' && tx.walletId == wallet.id) balance -= tx.amount;
-    if (tx.type == 'transfer' && tx.toWalletId == wallet.id) balance += tx.amount;
+    if (tx.type == 'transfer' && tx.toWalletId == wallet.id) {
+      balance += tx.amount;
+    }
   }
   return balance;
 }

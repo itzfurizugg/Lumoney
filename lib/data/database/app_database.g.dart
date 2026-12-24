@@ -2492,28 +2492,26 @@ abstract class _$AppDatabase extends GeneratedDatabase {
   ];
 }
 
-typedef $$WalletsTableCreateCompanionBuilder =
-    WalletsCompanion Function({
-      required String id,
-      required String name,
-      Value<String> icon,
-      Value<int> color,
-      Value<int> initialBalance,
-      Value<bool> isArchived,
-      required DateTime createdAt,
-      Value<int> rowid,
-    });
-typedef $$WalletsTableUpdateCompanionBuilder =
-    WalletsCompanion Function({
-      Value<String> id,
-      Value<String> name,
-      Value<String> icon,
-      Value<int> color,
-      Value<int> initialBalance,
-      Value<bool> isArchived,
-      Value<DateTime> createdAt,
-      Value<int> rowid,
-    });
+typedef $$WalletsTableCreateCompanionBuilder = WalletsCompanion Function({
+  required String id,
+  required String name,
+  Value<String> icon,
+  Value<int> color,
+  Value<int> initialBalance,
+  Value<bool> isArchived,
+  required DateTime createdAt,
+  Value<int> rowid,
+});
+typedef $$WalletsTableUpdateCompanionBuilder = WalletsCompanion Function({
+  Value<String> id,
+  Value<String> name,
+  Value<String> icon,
+  Value<int> color,
+  Value<int> initialBalance,
+  Value<bool> isArchived,
+  Value<DateTime> createdAt,
+  Value<int> rowid,
+});
 
 class $$WalletsTableFilterComposer
     extends Composer<_$AppDatabase, $WalletsTable> {
@@ -2728,26 +2726,24 @@ typedef $$WalletsTableProcessedTableManager =
       Wallet,
       PrefetchHooks Function()
     >;
-typedef $$CategoriesTableCreateCompanionBuilder =
-    CategoriesCompanion Function({
-      required String id,
-      required String name,
-      required String type,
-      Value<String> icon,
-      Value<int> color,
-      Value<bool> isDefault,
-      Value<int> rowid,
-    });
-typedef $$CategoriesTableUpdateCompanionBuilder =
-    CategoriesCompanion Function({
-      Value<String> id,
-      Value<String> name,
-      Value<String> type,
-      Value<String> icon,
-      Value<int> color,
-      Value<bool> isDefault,
-      Value<int> rowid,
-    });
+typedef $$CategoriesTableCreateCompanionBuilder = CategoriesCompanion Function({
+  required String id,
+  required String name,
+  required String type,
+  Value<String> icon,
+  Value<int> color,
+  Value<bool> isDefault,
+  Value<int> rowid,
+});
+typedef $$CategoriesTableUpdateCompanionBuilder = CategoriesCompanion Function({
+  Value<String> id,
+  Value<String> name,
+  Value<String> type,
+  Value<String> icon,
+  Value<int> color,
+  Value<bool> isDefault,
+  Value<int> rowid,
+});
 
 class $$CategoriesTableFilterComposer
     extends Composer<_$AppDatabase, $CategoriesTable> {
