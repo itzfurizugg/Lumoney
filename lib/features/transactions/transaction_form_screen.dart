@@ -256,9 +256,9 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
         const SizedBox(height: 12),
         RupiahField(
           controller: _amountCtrl,
+          alwaysShowKeypad: true,
           style: tt.headlineMedium?.copyWith(fontWeight: FontWeight.w600),
           decoration: InputDecoration(
-            labelText: 'Nominal (Rp)',
             prefixText: 'Rp ',
             prefixStyle: tt.titleLarge?.copyWith(color: cs.onSurfaceVariant),
           ),

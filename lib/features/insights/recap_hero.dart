@@ -26,15 +26,18 @@ class RecapHero extends StatelessWidget {
   Widget build(BuildContext context) {
     return Hero(
       tag: recapHeroTag(report),
+      curve: Curves.easeOutCubic,
       flightShuttleBuilder: (context, animation, direction, from, to) {
-        return AnimatedBuilder(
-          animation: animation,
-          builder: (context, _) {
-            return RecapHeroContent(
-              report: report,
-              progress: Curves.easeInOutCubic.transform(animation.value),
-            );
-          },
+        return RepaintBoundary(
+          child: AnimatedBuilder(
+            animation: animation,
+            builder: (context, _) {
+              return RecapHeroContent(
+                report: report,
+                progress: animation.value,
+              );
+            },
+          ),
         );
       },
       child: RecapHeroContent(report: report, progress: progress, onTap: onTap),

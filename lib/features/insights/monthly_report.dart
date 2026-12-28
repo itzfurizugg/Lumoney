@@ -1,4 +1,3 @@
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../data/database/app_database.dart';
@@ -132,13 +131,24 @@ class MonthlyReportData {
 
   String get monthNumber => month.toString().padLeft(2, '0');
 
-  String get monthName {
-    final formatted = DateFormat(
-      'MMMM',
-      'id_ID',
-    ).format(DateTime(year, month)).toUpperCase();
-    return formatted;
-  }
+  static const _monthNames = [
+    'Januari',
+    'Februari',
+    'Maret',
+    'April',
+    'Mei',
+    'Juni',
+    'Juli',
+    'Agustus',
+    'September',
+    'Oktober',
+    'November',
+    'Desember',
+  ];
+
+  String get monthName => _monthNames[month - 1].toUpperCase();
+
+  String get monthYearLabel => '${_monthNames[month - 1]} $year';
 
   double? get expenseChangePct {
     if (prevExpense <= 0) return null;

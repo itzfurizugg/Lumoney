@@ -55,7 +55,6 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
     final txAsync = ref.watch(transactionsProvider);
     final categories = ref.watch(categoriesProvider).valueOrNull ?? [];
     final cs = Theme.of(context).colorScheme;
-    final tt = Theme.of(context).textTheme;
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final pageBackground = isDark ? cs.surface : const Color(0xFFF0F3FF);
     final titleColor = isDark ? cs.onSurface : const Color(0xFF211951);
@@ -96,19 +95,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
             color: titleColor,
           ),
         ),
-        actions: [
-          TextButton.icon(
-            onPressed: latest == null ? null : () => _playWrapped(latest!),
-            icon: const Icon(Icons.replay_rounded, size: 18),
-            label: const Text('Putar ulang'),
-            style: TextButton.styleFrom(
-              foregroundColor: titleColor,
-              disabledForegroundColor: titleColor.withValues(alpha: 0.38),
-              textStyle: tt.labelLarge?.copyWith(fontWeight: FontWeight.w600),
-            ),
-          ),
-          const SizedBox(width: 8),
-        ],
+        actions: [const SizedBox(width: 8)],
       ),
       body: txAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -145,12 +132,8 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                           report: report,
                           progress: 0,
                           onTap: () {
-                            Navigator.of(context).push(
-                              MaterialPageRoute<void>(
-                                builder: (_) =>
-                                    MonthlyRecapScreen(report: report),
-                              ),
-                            );
+                            Navigator.of(context)
+                                .push(MonthlyRecapScreen.route(report));
                           },
                         ),
                       ),

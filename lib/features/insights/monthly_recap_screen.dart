@@ -1,5 +1,6 @@
+import 'dart:ui' show lerpDouble;
+
 import 'package:flutter/services.dart';
-import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/utils/currency_format.dart';
@@ -11,180 +12,290 @@ class MonthlyRecapScreen extends StatelessWidget {
 
   final MonthlyReportData report;
 
+  static Route<void> route(MonthlyReportData report) {
+    return PageRouteBuilder<void>(
+      transitionDuration: const Duration(milliseconds: 460),
+      reverseTransitionDuration: const Duration(milliseconds: 400),
+      pageBuilder: (_, _, _) => MonthlyRecapScreen(report: report),
+      transitionsBuilder: (_, _, _, child) => child,
+    );
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return Hero(
+      tag: recapHeroTag(report),
+      curve: Curves.fastOutSlowIn,
+      flightShuttleBuilder: (context, animation, direction, from, to) {
+        return _RecapSurface(
+          report: report,
+          animation: animation,
+          onBack: () {},
+        );
+      },
+      child: _RecapSurface(
+        report: report,
+        animation: const AlwaysStoppedAnimation<double>(1),
+        onBack: () => Navigator.of(context).pop(),
+      ),
+    );
+  }
+}
+
+class _RecapSurface extends StatelessWidget {
+  const _RecapSurface({
+    required this.report,
+    required this.animation,
+    required this.onBack,
+  });
+
+  final MonthlyReportData report;
+  final Animation<double> animation;
+  final VoidCallback onBack;
+
+  @override
+  Widget build(BuildContext context) {
+    final style = report.style;
+    final fg = style.foreground;
+    final overlayStyle = fg.computeLuminance() > 0.5
+        ? SystemUiOverlayStyle.light
+        : SystemUiOverlayStyle.dark;
+
+    return AnimatedBuilder(
+      animation: animation,
+      child: _RecapBody(report: report),
+      builder: (context, body) {
+        final progress = animation.value.clamp(0.0, 1.0);
+        final radius = lerpDouble(16, 0, progress)!;
+        final topInset = MediaQuery.paddingOf(context).top;
+        final topSpace = (topInset + kToolbarHeight) * progress;
+        final headerHeight = lerpDouble(84, 120, progress)!;
+        final contentT = const Interval(
+          0.28,
+          0.88,
+          curve: Curves.easeOutCubic,
+        ).transform(progress);
+        final contentOffset = lerpDouble(18, 0, contentT)!;
+        final chromeT = const Interval(
+          0.55,
+          1,
+          curve: Curves.easeOutCubic,
+        ).transform(progress);
+
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: overlayStyle,
+          child: Material(
+            color: style.background,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(radius),
+            ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                ListView(
+                  physics: progress < 1
+                      ? const NeverScrollableScrollPhysics()
+                      : null,
+                  padding: const EdgeInsets.only(bottom: 40),
+                  children: [
+                    SizedBox(height: topSpace),
+                    SizedBox(
+                      height: headerHeight,
+                      child: RecapHeroContent(
+                        report: report,
+                        progress: progress,
+                      ),
+                    ),
+                    Opacity(
+                      opacity: contentT,
+                      child: Transform.translate(
+                        offset: Offset(0, contentOffset),
+                        child: body,
+                      ),
+                    ),
+                  ],
+                ),
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: Opacity(
+                    opacity: chromeT,
+                    child: SafeArea(
+                      bottom: false,
+                      child: SizedBox(
+                        height: kToolbarHeight,
+                        child: Align(
+                          alignment: Alignment.centerLeft,
+                          child: IconButton(
+                            tooltip: 'Kembali',
+                            color: fg,
+                            icon: const Icon(Icons.arrow_back_rounded),
+                            onPressed: onBack,
+                          ),
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _RecapBody extends StatelessWidget {
+  const _RecapBody({required this.report});
+
+  final MonthlyReportData report;
+
   @override
   Widget build(BuildContext context) {
     final style = report.style;
     final tt = Theme.of(context).textTheme;
     final fg = style.foreground;
     final muted = fg.withValues(alpha: 0.72);
-    final overlayStyle = fg.computeLuminance() > 0.5
-        ? SystemUiOverlayStyle.light
-        : SystemUiOverlayStyle.dark;
 
-    return Scaffold(
-      backgroundColor: style.background,
-      appBar: AppBar(
-        backgroundColor: style.background,
-        surfaceTintColor: Colors.transparent,
-        foregroundColor: fg,
-        systemOverlayStyle: overlayStyle,
-        leading: IconButton(
-          tooltip: 'Kembali',
-          icon: const Icon(Icons.arrow_back_rounded),
-          onPressed: () => Navigator.of(context).pop(),
-        ),
-        title: Text(
-          '${report.monthName} ${report.year}',
-          style: tt.titleSmall?.copyWith(
-            color: fg,
-            fontWeight: FontWeight.w600,
-          ),
-        ),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 40),
+    return Padding(
+      padding: const EdgeInsets.symmetric(horizontal: 20),
+      child: Column(
+        crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
-          SizedBox(height: 230, child: RecapHero(report: report, progress: 1)),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 20),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
+          if (!report.hasData)
+            _RecapPanel(
+              color: fg,
+              child: Text(
+                'Belum ada transaksi di ${report.monthName} ${report.year}. Catat transaksi pertamamu untuk mengisi rekap bulan ini.',
+                style: tt.bodyMedium?.copyWith(color: fg, height: 1.45),
+              ),
+            )
+          else ...[
+            Row(
               children: [
-                if (!report.hasData)
-                  _RecapPanel(
+                Expanded(
+                  child: _RecapPanel(
                     color: fg,
-                    child: Text(
-                      'Belum ada transaksi di ${report.monthName} ${report.year}. Catat transaksi pertamamu untuk mengisi rekap bulan ini.',
-                      style: tt.bodyMedium?.copyWith(color: fg, height: 1.45),
+                    child: _AmountSummary(
+                      label: 'Pemasukan',
+                      amount: report.income,
+                      icon: Icons.south_west_rounded,
+                      foreground: fg,
                     ),
-                  )
-                else ...[
-                  Row(
-                    children: [
-                      Expanded(
-                        child: _RecapPanel(
-                          color: fg,
-                          child: _AmountSummary(
-                            label: 'Pemasukan',
-                            amount: report.income,
-                            icon: Icons.south_west_rounded,
-                            foreground: fg,
-                          ),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: _RecapPanel(
-                          color: fg,
-                          child: _AmountSummary(
-                            label: 'Pengeluaran',
-                            amount: report.expense,
-                            icon: Icons.north_east_rounded,
-                            foreground: fg,
-                          ),
-                        ),
-                      ),
-                    ],
                   ),
-                  const SizedBox(height: 12),
-                  _RecapPanel(
+                ),
+                const SizedBox(width: 12),
+                Expanded(
+                  child: _RecapPanel(
                     color: fg,
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
+                    child: _AmountSummary(
+                      label: 'Pengeluaran',
+                      amount: report.expense,
+                      icon: Icons.north_east_rounded,
+                      foreground: fg,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+            const SizedBox(height: 12),
+            _RecapPanel(
+              color: fg,
+              child: Column(
+                crossAxisAlignment: CrossAxisAlignment.start,
+                children: [
+                  Text(
+                    'Selisih bulan ini',
+                    style: tt.labelLarge?.copyWith(color: muted),
+                  ),
+                  const SizedBox(height: 6),
+                  Text(
+                    CurrencyFormat.idr(report.net),
+                    style: tt.headlineMedium?.copyWith(
+                      fontWeight: FontWeight.w700,
+                      color: fg,
+                    ),
+                  ),
+                  if (report.expenseChangePct != null) ...[
+                    const SizedBox(height: 6),
+                    Text(
+                      _changeLabel(report.expenseChangePct!),
+                      style: tt.bodySmall?.copyWith(color: muted),
+                    ),
+                  ],
+                ],
+              ),
+            ),
+            const SizedBox(height: 20),
+            Text(
+              'Kategori teratas',
+              style: tt.titleMedium?.copyWith(color: fg),
+            ),
+            const SizedBox(height: 10),
+            _RecapPanel(
+              color: fg,
+              child: report.topCategories.isEmpty
+                  ? Text(
+                      'Belum ada pengeluaran bulan ini.',
+                      style: tt.bodyMedium?.copyWith(color: muted),
+                    )
+                  : Column(
                       children: [
-                        Text(
-                          'Selisih bulan ini',
-                          style: tt.labelLarge?.copyWith(color: muted),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          CurrencyFormat.idr(report.net),
-                          style: tt.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.w700,
-                            color: fg,
+                        for (
+                          var i = 0;
+                          i < report.topCategories.length;
+                          i++
+                        ) ...[
+                          _CategoryRow(
+                            category: report.topCategories[i],
+                            foreground: fg,
+                            barColor: style.accents[i % style.accents.length],
                           ),
-                        ),
-                        if (report.expenseChangePct != null) ...[
-                          const SizedBox(height: 6),
-                          Text(
-                            _changeLabel(report.expenseChangePct!),
-                            style: tt.bodySmall?.copyWith(color: muted),
-                          ),
+                          if (i < report.topCategories.length - 1)
+                            const SizedBox(height: 14),
                         ],
                       ],
                     ),
+            ),
+            const SizedBox(height: 20),
+            Text('Sorotan', style: tt.titleMedium?.copyWith(color: fg)),
+            const SizedBox(height: 10),
+            _RecapPanel(
+              color: fg,
+              child: Column(
+                children: [
+                  _HighlightRow(
+                    icon: Icons.receipt_long_rounded,
+                    label: 'Pengeluaran terbesar',
+                    value: report.biggestAmount == null
+                        ? 'Belum ada'
+                        : '${report.biggestTitle ?? 'Transaksi'} · ${CurrencyFormat.idr(report.biggestAmount!)}',
+                    foreground: fg,
                   ),
-                  const SizedBox(height: 20),
-                  Text(
-                    'Kategori teratas',
-                    style: tt.titleMedium?.copyWith(color: fg),
+                  const SizedBox(height: 16),
+                  _HighlightRow(
+                    icon: Icons.calendar_today_rounded,
+                    label: 'Hari paling boros',
+                    value: report.topDayName == null
+                        ? 'Belum ada'
+                        : '${report.topDayName} · ${CurrencyFormat.idr(report.topDayAmount ?? 0)}',
+                    foreground: fg,
                   ),
-                  const SizedBox(height: 10),
-                  _RecapPanel(
-                    color: fg,
-                    child: report.topCategories.isEmpty
-                        ? Text(
-                            'Belum ada pengeluaran bulan ini.',
-                            style: tt.bodyMedium?.copyWith(color: muted),
-                          )
-                        : Column(
-                            children: [
-                              for (
-                                var i = 0;
-                                i < report.topCategories.length;
-                                i++
-                              ) ...[
-                                _CategoryRow(
-                                  category: report.topCategories[i],
-                                  foreground: fg,
-                                  barColor:
-                                      style.accents[i % style.accents.length],
-                                ),
-                                if (i < report.topCategories.length - 1)
-                                  const SizedBox(height: 14),
-                              ],
-                            ],
-                          ),
-                  ),
-                  const SizedBox(height: 20),
-                  Text('Sorotan', style: tt.titleMedium?.copyWith(color: fg)),
-                  const SizedBox(height: 10),
-                  _RecapPanel(
-                    color: fg,
-                    child: Column(
-                      children: [
-                        _HighlightRow(
-                          icon: Icons.receipt_long_rounded,
-                          label: 'Pengeluaran terbesar',
-                          value: report.biggestAmount == null
-                              ? 'Belum ada'
-                              : '${report.biggestTitle ?? 'Transaksi'} · ${CurrencyFormat.idr(report.biggestAmount!)}',
-                          foreground: fg,
-                        ),
-                        const SizedBox(height: 16),
-                        _HighlightRow(
-                          icon: Icons.calendar_today_rounded,
-                          label: 'Hari paling boros',
-                          value: report.topDayName == null
-                              ? 'Belum ada'
-                              : '${report.topDayName} · ${CurrencyFormat.idr(report.topDayAmount ?? 0)}',
-                          foreground: fg,
-                        ),
-                        const SizedBox(height: 16),
-                        _HighlightRow(
-                          icon: Icons.swap_vert_rounded,
-                          label: 'Transaksi tercatat',
-                          value:
-                              '${report.txCount} transaksi · ${DateFormat('MMMM yyyy', 'id_ID').format(DateTime(report.year, report.month))}',
-                          foreground: fg,
-                        ),
-                      ],
-                    ),
+                  const SizedBox(height: 16),
+                  _HighlightRow(
+                    icon: Icons.swap_vert_rounded,
+                    label: 'Transaksi tercatat',
+                    value:
+                        '${report.txCount} transaksi · ${report.monthYearLabel}',
+                    foreground: fg,
                   ),
                 ],
-              ],
+              ),
             ),
-          ),
+          ],
         ],
       ),
     );

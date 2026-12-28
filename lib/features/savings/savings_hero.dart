@@ -35,16 +35,19 @@ class SavingsHero extends StatelessWidget {
   Widget build(BuildContext context) {
     return Hero(
       tag: savingsHeroTag(goal.id),
+      curve: Curves.fastOutSlowIn,
       flightShuttleBuilder: (context, animation, direction, from, to) {
-        return AnimatedBuilder(
-          animation: animation,
-          builder: (context, _) {
-            return SavingsHeroContent(
-              goal: goal,
-              saved: saved,
-              progress: Curves.easeInOutCubic.transform(animation.value),
-            );
-          },
+        return RepaintBoundary(
+          child: AnimatedBuilder(
+            animation: animation,
+            builder: (context, _) {
+              return SavingsHeroContent(
+                goal: goal,
+                saved: saved,
+                progress: animation.value,
+              );
+            },
+          ),
         );
       },
       child: SavingsHeroContent(

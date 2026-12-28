@@ -15,6 +15,7 @@ class RupiahField extends StatefulWidget {
     this.validator,
     this.enabled = true,
     this.showKeypadIcon = true,
+    this.alwaysShowKeypad = false,
   });
 
   final TextEditingController controller;
@@ -23,6 +24,7 @@ class RupiahField extends StatefulWidget {
   final FormFieldValidator<String>? validator;
   final bool enabled;
   final bool showKeypadIcon;
+  final bool alwaysShowKeypad;
 
   @override
   State<RupiahField> createState() => _RupiahFieldState();
@@ -58,15 +60,6 @@ class _RupiahFieldState extends State<RupiahField> {
     });
   }
 
-  void _backspace() {
-    if (_digits.isEmpty) return;
-    HapticFeedback.selectionClick();
-    setState(() {
-      _digits = _canonicalDigits(_digits.substring(0, _digits.length - 1));
-      _commit();
-    });
-  }
-
   void _clear() {
     if (_digits.isEmpty) return;
     HapticFeedback.selectionClick();
@@ -80,7 +73,10 @@ class _RupiahFieldState extends State<RupiahField> {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final base = widget.decoration ?? const InputDecoration();
-    final decoration = widget.showKeypadIcon && base.suffixIcon == null
+    final decoration =
+        widget.showKeypadIcon &&
+            !widget.alwaysShowKeypad &&
+            base.suffixIcon == null
         ? base.copyWith(
             suffixIcon: Icon(
               _keypadOpen ? Icons.keyboard_hide_rounded : Icons.dialpad_rounded,
@@ -89,6 +85,7 @@ class _RupiahFieldState extends State<RupiahField> {
             ),
           )
         : base;
+    final keypadOpen = widget.alwaysShowKeypad || _keypadOpen;
 
     return Column(
       crossAxisAlignment: CrossAxisAlignment.stretch,
@@ -102,22 +99,20 @@ class _RupiahFieldState extends State<RupiahField> {
           style: widget.style,
           decoration: decoration,
           validator: widget.validator,
-          onTap: widget.enabled
+          onTap: widget.enabled && !widget.alwaysShowKeypad
               ? () => setState(() => _keypadOpen = !_keypadOpen)
               : null,
         ),
         AnimatedSize(
           duration: const Duration(milliseconds: 180),
           curve: Curves.easeOutCubic,
-          child: _keypadOpen
+          child: keypadOpen
               ? Padding(
                   padding: const EdgeInsets.only(top: 12),
                   child: _InlineKeypad(
                     digits: _digits,
                     onAppend: _append,
-                    onBackspace: _backspace,
                     onClear: _clear,
-                    onDone: () => setState(() => _keypadOpen = false),
                   ),
                 )
               : const SizedBox.shrink(),
@@ -137,22 +132,15 @@ class _InlineKeypad extends StatelessWidget {
   const _InlineKeypad({
     required this.digits,
     required this.onAppend,
-    required this.onBackspace,
     required this.onClear,
-    required this.onDone,
   });
 
   final String digits;
   final ValueChanged<String> onAppend;
-  final VoidCallback onBackspace;
   final VoidCallback onClear;
-  final VoidCallback onDone;
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final tt = Theme.of(context).textTheme;
-    final amount = RupiahInputFormatter.format(digits.isEmpty ? '0' : digits);
     final rows = const [
       ['1', '2', '3'],
       ['4', '5', '6'],
@@ -161,19 +149,12 @@ class _InlineKeypad extends StatelessWidget {
     ];
 
     return Material(
-      color: cs.surfaceContainerLow,
+      // color: cs.surfaceContainerLow,
       borderRadius: BorderRadius.circular(18),
       child: Padding(
         padding: const EdgeInsets.all(10),
         child: Column(
           children: [
-            Align(
-              alignment: Alignment.centerRight,
-              child: Text(
-                'Rp $amount',
-                style: tt.titleLarge?.copyWith(fontWeight: FontWeight.w700),
-              ),
-            ),
             const SizedBox(height: 8),
             for (final row in rows) ...[
               Row(
@@ -184,9 +165,8 @@ class _InlineKeypad extends StatelessWidget {
                       child: _Key(
                         label: row[i],
                         onTap: row[i] == 'backspace'
-                            ? onBackspace
+                            ? onClear
                             : () => onAppend(row[i]),
-                        onLongPress: row[i] == 'backspace' ? onClear : null,
                       ),
                     ),
                   ],
@@ -194,24 +174,6 @@ class _InlineKeypad extends StatelessWidget {
               ),
               if (row != rows.last) const SizedBox(height: 8),
             ],
-            const SizedBox(height: 8),
-            Row(
-              children: [
-                Expanded(
-                  child: OutlinedButton(
-                    onPressed: onClear,
-                    child: const Text('Hapus semua'),
-                  ),
-                ),
-                const SizedBox(width: 8),
-                Expanded(
-                  child: FilledButton(
-                    onPressed: onDone,
-                    child: const Text('Selesai'),
-                  ),
-                ),
-              ],
-            ),
           ],
         ),
       ),
@@ -220,11 +182,10 @@ class _InlineKeypad extends StatelessWidget {
 }
 
 class _Key extends StatelessWidget {
-  const _Key({required this.label, required this.onTap, this.onLongPress});
+  const _Key({required this.label, required this.onTap});
 
   final String label;
   final VoidCallback onTap;
-  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
@@ -234,7 +195,6 @@ class _Key extends StatelessWidget {
       borderRadius: BorderRadius.circular(12),
       child: InkWell(
         onTap: onTap,
-        onLongPress: onLongPress,
         borderRadius: BorderRadius.circular(12),
         child: SizedBox(
           height: 48,

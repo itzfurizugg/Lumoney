@@ -1,3 +1,7 @@
+import 'dart:ui' show lerpDouble;
+
+import 'package:flutter/rendering.dart' show RenderProxyBox;
+import 'package:flutter/services.dart' show SystemUiOverlayStyle;
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -16,6 +20,15 @@ class SavingsDetailScreen extends ConsumerStatefulWidget {
   const SavingsDetailScreen({super.key, required this.goalId});
   final String goalId;
 
+  static Route<void> route(String goalId) {
+    return PageRouteBuilder<void>(
+      transitionDuration: const Duration(milliseconds: 460),
+      reverseTransitionDuration: const Duration(milliseconds: 400),
+      pageBuilder: (_, _, _) => SavingsDetailScreen(goalId: goalId),
+      transitionsBuilder: (_, _, _, child) => child,
+    );
+  }
+
   @override
   ConsumerState<SavingsDetailScreen> createState() =>
       _SavingsDetailScreenState();
@@ -23,6 +36,7 @@ class SavingsDetailScreen extends ConsumerStatefulWidget {
 
 class _SavingsDetailScreenState extends ConsumerState<SavingsDetailScreen> {
   bool _fabOpen = false;
+  final _headerHeight = _MeasuredHeight(380);
 
   @override
   Widget build(BuildContext context) {
@@ -53,180 +67,47 @@ class _SavingsDetailScreenState extends ConsumerState<SavingsDetailScreen> {
     final remaining = (target - saved).clamp(0, target);
     final eta = _calcEta(entries, remaining, saved);
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: const AppBarBackButton(),
-        leadingWidth: 60,
-        actions: [
-          IconButton(
-            tooltip: 'Edit celengan',
-            icon: const Icon(Icons.edit_outlined),
-            onPressed: () => SavingsFormScreen.show(context, goal: goal),
-          ),
-          IconButton(
-            tooltip: 'Hapus celengan',
-            icon: const Icon(Icons.delete_outline),
-            onPressed: () => _deleteGoal(context, ref, goal),
-          ),
-          const SizedBox(width: 8),
-        ],
-      ),
-      floatingActionButtonAnimator: FloatingActionButtonAnimator.noAnimation,
-      floatingActionButton: Column(
-        mainAxisSize: MainAxisSize.min,
-        crossAxisAlignment: CrossAxisAlignment.end,
-        children: [
-          AnimatedSlide(
-            duration: const Duration(milliseconds: 200),
-            curve: Curves.easeOutCubic,
-            offset: _fabOpen ? Offset.zero : const Offset(0, 0.15),
-            child: AnimatedOpacity(
-              duration: const Duration(milliseconds: 160),
-              opacity: _fabOpen ? 1 : 0,
-              child: IgnorePointer(
-                ignoring: !_fabOpen,
-                child: Column(
-                  mainAxisSize: MainAxisSize.min,
-                  crossAxisAlignment: CrossAxisAlignment.end,
-                  children: [
-                    _FabAction(
-                      label: 'Tarik',
-                      icon: Icons.remove,
-                      onTap: () {
-                        setState(() => _fabOpen = false);
-                        _showEntryDialog(context, ref, goal, deposit: false);
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                    _FabAction(
-                      label: 'Setor',
-                      icon: Icons.add,
-                      onTap: () {
-                        setState(() => _fabOpen = false);
-                        _showEntryDialog(context, ref, goal, deposit: true);
-                      },
-                    ),
-                    const SizedBox(height: 12),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          FloatingActionButton(
-            heroTag: 'savings-fab',
-            elevation: 0,
-            shape: RoundedRectangleBorder(
-              borderRadius: BorderRadius.circular(18),
-            ),
-            onPressed: () => setState(() => _fabOpen = !_fabOpen),
-            child: Icon(_fabOpen ? Icons.close_rounded : Icons.add),
-          ),
-        ],
-      ),
-      body: ListView(
-        padding: const EdgeInsets.only(bottom: 96),
-        children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(16, 4, 16, 12),
-            child: SavingsHero(goal: goal, saved: saved, progress: 1),
-          ),
-          Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 16),
-            child: Card(
-              margin: EdgeInsets.zero,
-              child: Padding(
-                padding: const EdgeInsets.all(16),
-                child: Row(
-                  children: [
-                    Container(
-                      width: 44,
-                      height: 44,
-                      decoration: BoxDecoration(
-                        color: cs.tertiaryContainer,
-                        borderRadius: BorderRadius.circular(14),
-                      ),
-                      child: Icon(
-                        Icons.schedule_rounded,
-                        color: cs.onTertiaryContainer,
-                      ),
-                    ),
-                    const SizedBox(width: 12),
-                    Expanded(
-                      child: Column(
-                        crossAxisAlignment: CrossAxisAlignment.start,
-                        children: [
-                          Text('Perkiraan tercapai', style: tt.titleSmall),
-                          const SizedBox(height: 2),
-                          Text(
-                            eta,
-                            style: tt.bodyMedium?.copyWith(
-                              color: cs.onSurfaceVariant,
-                            ),
-                          ),
-                          if (goal.deadline != null)
-                            Text(
-                              'Tenggat: ${DateFormat('dd MMM yyyy', 'id_ID').format(goal.deadline!)}',
-                              style: tt.bodySmall?.copyWith(
-                                color: cs.onSurfaceVariant,
-                              ),
-                            ),
-                        ],
-                      ),
-                    ),
-                  ],
-                ),
-              ),
-            ),
-          ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
-            child: Text('Riwayat', style: tt.titleMedium),
-          ),
-          if (entriesAsync.isLoading && entries.isEmpty)
-            const Padding(
-              padding: EdgeInsets.all(24),
-              child: Center(child: CircularProgressIndicator()),
-            )
-          else if (entries.isEmpty)
-            Padding(
-              padding: const EdgeInsets.all(20),
-              child: Text(
-                'Belum ada setoran.',
-                style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
-              ),
-            )
-          else
-            ...entries.map((e) {
-              final isDeposit = e.amount >= 0;
-              final color = isDeposit ? AppColors.income : AppColors.expense;
-              return ListTile(
-                contentPadding: const EdgeInsets.symmetric(
-                  horizontal: 20,
-                  vertical: 2,
-                ),
-                leading: CircleAvatar(
-                  backgroundColor: color.withValues(alpha: 0.12),
-                  child: Icon(
-                    isDeposit
-                        ? Icons.south_west_rounded
-                        : Icons.north_east_rounded,
-                    color: color,
-                    size: 20,
-                  ),
-                ),
-                title: Text(
-                  '${isDeposit ? '+' : '-'}${CurrencyFormat.idr(e.amount.abs())}',
-                  style: tt.titleSmall?.copyWith(
-                    color: color,
-                    fontWeight: FontWeight.w600,
-                  ),
-                ),
-                subtitle: Text(
-                  DateFormat('dd MMM yyyy', 'id_ID').format(e.date),
-                ),
-              );
-            }),
-        ],
+    void openEntry({required bool deposit}) {
+      setState(() => _fabOpen = false);
+      _showEntryDialog(context, ref, goal, deposit: deposit);
+    }
+
+    return Hero(
+      tag: savingsHeroTag(goal.id),
+      curve: Curves.fastOutSlowIn,
+      flightShuttleBuilder: (context, animation, direction, from, to) {
+        return _SavingsDetailSurface(
+          goal: goal,
+          saved: saved,
+          entries: entries,
+          entriesLoading: entriesAsync.isLoading,
+          eta: eta,
+          animation: animation,
+          headerHeight: _headerHeight,
+          onBack: () {},
+          onEdit: () {},
+          onDelete: () {},
+          fabOpen: false,
+          onFabTap: () {},
+          onDeposit: () {},
+          onWithdraw: () {},
+        );
+      },
+      child: _SavingsDetailSurface(
+        goal: goal,
+        saved: saved,
+        entries: entries,
+        entriesLoading: entriesAsync.isLoading,
+        eta: eta,
+        animation: const AlwaysStoppedAnimation<double>(1),
+        headerHeight: _headerHeight,
+        onBack: () => Navigator.of(context).pop(),
+        onEdit: () => SavingsFormScreen.show(context, goal: goal),
+        onDelete: () => _deleteGoal(context, ref, goal),
+        fabOpen: _fabOpen,
+        onFabTap: () => setState(() => _fabOpen = !_fabOpen),
+        onDeposit: () => openEntry(deposit: true),
+        onWithdraw: () => openEntry(deposit: false),
       ),
     );
   }
@@ -367,6 +248,407 @@ class _SavingsDetailScreenState extends ConsumerState<SavingsDetailScreen> {
       await SavingsRepository(ref.read(databaseProvider)).deleteGoal(goal.id);
       if (context.mounted) Navigator.pop(context);
     }
+  }
+}
+
+class _MeasuredHeight {
+  _MeasuredHeight(this.value);
+
+  double value;
+}
+
+class _HeightProbe extends SingleChildRenderObjectWidget {
+  const _HeightProbe({required this.holder, required super.child});
+
+  final _MeasuredHeight holder;
+
+  @override
+  _RenderHeightProbe createRenderObject(BuildContext context) {
+    return _RenderHeightProbe(holder);
+  }
+
+  @override
+  void updateRenderObject(
+    BuildContext context,
+    _RenderHeightProbe renderObject,
+  ) {
+    renderObject.holder = holder;
+  }
+}
+
+class _RenderHeightProbe extends RenderProxyBox {
+  _RenderHeightProbe(this.holder);
+
+  _MeasuredHeight holder;
+
+  @override
+  void performLayout() {
+    super.performLayout();
+    final height = size.height;
+    if (height.isFinite && height > 0) {
+      holder.value = height;
+    }
+  }
+}
+
+class _SavingsDetailSurface extends StatelessWidget {
+  const _SavingsDetailSurface({
+    required this.goal,
+    required this.saved,
+    required this.entries,
+    required this.entriesLoading,
+    required this.eta,
+    required this.animation,
+    required this.headerHeight,
+    required this.onBack,
+    required this.onEdit,
+    required this.onDelete,
+    required this.fabOpen,
+    required this.onFabTap,
+    required this.onDeposit,
+    required this.onWithdraw,
+  });
+
+  final SavingsGoal goal;
+  final int saved;
+  final List<SavingsEntry> entries;
+  final bool entriesLoading;
+  final String eta;
+  final Animation<double> animation;
+  final _MeasuredHeight headerHeight;
+  final VoidCallback onBack;
+  final VoidCallback onEdit;
+  final VoidCallback onDelete;
+  final bool fabOpen;
+  final VoidCallback onFabTap;
+  final VoidCallback onDeposit;
+  final VoidCallback onWithdraw;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final overlayStyle = cs.brightness == Brightness.dark
+        ? SystemUiOverlayStyle.light
+        : SystemUiOverlayStyle.dark;
+
+    return AnimatedBuilder(
+      animation: animation,
+      child: _SavingsDetailBody(
+        goal: goal,
+        entries: entries,
+        entriesLoading: entriesLoading,
+        eta: eta,
+      ),
+      builder: (context, body) {
+        final progress = animation.value.clamp(0.0, 1.0);
+        final isAtRest = progress >= 0.999;
+        final radius = lerpDouble(16, 0, progress)!;
+        final backgroundColor = Color.lerp(
+          cs.surfaceContainerLow,
+          cs.surface,
+          progress,
+        )!;
+        final topInset = MediaQuery.paddingOf(context).top;
+        final topSpace = (topInset + kToolbarHeight + 4) * progress;
+        final horizontalPadding = 16 * progress;
+        final contentT = const Interval(
+          0.28,
+          0.88,
+          curve: Curves.easeOutCubic,
+        ).transform(progress);
+        final contentOffset = lerpDouble(18, 0, contentT)!;
+        final chromeT = const Interval(
+          0.55,
+          1,
+          curve: Curves.easeOutCubic,
+        ).transform(progress);
+
+        final Widget header = isAtRest
+            ? _HeightProbe(
+                holder: headerHeight,
+                child: SavingsHeroContent(
+                  goal: goal,
+                  saved: saved,
+                  progress: 1,
+                ),
+              )
+            : SizedBox(
+                height: lerpDouble(106, headerHeight.value, progress)!,
+                child: SavingsHeroContent(
+                  goal: goal,
+                  saved: saved,
+                  progress: progress,
+                ),
+              );
+
+        return AnnotatedRegion<SystemUiOverlayStyle>(
+          value: overlayStyle,
+          child: Material(
+            color: backgroundColor,
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(radius),
+            ),
+            child: Stack(
+              fit: StackFit.expand,
+              children: [
+                ListView(
+                  physics: progress < 1
+                      ? const NeverScrollableScrollPhysics()
+                      : null,
+                  padding: const EdgeInsets.only(bottom: 96),
+                  children: [
+                    SizedBox(height: topSpace),
+                    Padding(
+                      padding: EdgeInsets.symmetric(
+                        horizontal: horizontalPadding,
+                      ),
+                      child: header,
+                    ),
+                    const SizedBox(height: 12),
+                    Opacity(
+                      opacity: contentT,
+                      child: Transform.translate(
+                        offset: Offset(0, contentOffset),
+                        child: body,
+                      ),
+                    ),
+                  ],
+                ),
+                Positioned(
+                  top: 0,
+                  left: 0,
+                  right: 0,
+                  child: Opacity(
+                    opacity: chromeT,
+                    child: SafeArea(
+                      bottom: false,
+                      child: SizedBox(
+                        height: kToolbarHeight,
+                        child: Row(
+                          children: [
+                            const SizedBox(width: 8),
+                            IconButton(
+                              tooltip: 'Kembali',
+                              icon: const Icon(Icons.arrow_back_rounded),
+                              onPressed: onBack,
+                            ),
+                            const Spacer(),
+                            IconButton(
+                              tooltip: 'Edit celengan',
+                              icon: const Icon(Icons.edit_outlined),
+                              onPressed: onEdit,
+                            ),
+                            IconButton(
+                              tooltip: 'Hapus celengan',
+                              icon: const Icon(Icons.delete_outline),
+                              onPressed: onDelete,
+                            ),
+                            const SizedBox(width: 8),
+                          ],
+                        ),
+                      ),
+                    ),
+                  ),
+                ),
+                Positioned(
+                  right: 16,
+                  bottom: 16 + MediaQuery.paddingOf(context).bottom,
+                  child: Opacity(
+                    opacity: chromeT,
+                    child: _SavingsFab(
+                      open: fabOpen,
+                      onTap: onFabTap,
+                      onDeposit: onDeposit,
+                      onWithdraw: onWithdraw,
+                    ),
+                  ),
+                ),
+              ],
+            ),
+          ),
+        );
+      },
+    );
+  }
+}
+
+class _SavingsDetailBody extends StatelessWidget {
+  const _SavingsDetailBody({
+    required this.goal,
+    required this.entries,
+    required this.entriesLoading,
+    required this.eta,
+  });
+
+  final SavingsGoal goal;
+  final List<SavingsEntry> entries;
+  final bool entriesLoading;
+  final String eta;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+
+    return Column(
+      crossAxisAlignment: CrossAxisAlignment.stretch,
+      children: [
+        Padding(
+          padding: const EdgeInsets.symmetric(horizontal: 16),
+          child: Card(
+            margin: EdgeInsets.zero,
+            child: Padding(
+              padding: const EdgeInsets.all(16),
+              child: Row(
+                children: [
+                  Container(
+                    width: 44,
+                    height: 44,
+                    decoration: BoxDecoration(
+                      color: cs.tertiaryContainer,
+                      borderRadius: BorderRadius.circular(14),
+                    ),
+                    child: Icon(
+                      Icons.schedule_rounded,
+                      color: cs.onTertiaryContainer,
+                    ),
+                  ),
+                  const SizedBox(width: 12),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text('Perkiraan tercapai', style: tt.titleSmall),
+                        const SizedBox(height: 2),
+                        Text(
+                          eta,
+                          style: tt.bodyMedium?.copyWith(
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                        if (goal.deadline != null)
+                          Text(
+                            'Tenggat: ${DateFormat('dd MMM yyyy', 'id_ID').format(goal.deadline!)}',
+                            style: tt.bodySmall?.copyWith(
+                              color: cs.onSurfaceVariant,
+                            ),
+                          ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
+          ),
+        ),
+        Padding(
+          padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
+          child: Text('Riwayat', style: tt.titleMedium),
+        ),
+        if (entriesLoading && entries.isEmpty)
+          const Padding(
+            padding: EdgeInsets.all(24),
+            child: Center(child: CircularProgressIndicator()),
+          )
+        else if (entries.isEmpty)
+          Padding(
+            padding: const EdgeInsets.all(20),
+            child: Text(
+              'Belum ada setoran.',
+              style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+            ),
+          )
+        else
+          ...entries.map((e) {
+            final isDeposit = e.amount >= 0;
+            final color = isDeposit ? AppColors.income : AppColors.expense;
+            return ListTile(
+              contentPadding: const EdgeInsets.symmetric(
+                horizontal: 20,
+                vertical: 2,
+              ),
+              leading: CircleAvatar(
+                backgroundColor: color.withValues(alpha: 0.12),
+                child: Icon(
+                  isDeposit
+                      ? Icons.south_west_rounded
+                      : Icons.north_east_rounded,
+                  color: color,
+                  size: 20,
+                ),
+              ),
+              title: Text(
+                '${isDeposit ? '+' : '-'}${CurrencyFormat.idr(e.amount.abs())}',
+                style: tt.titleSmall?.copyWith(
+                  color: color,
+                  fontWeight: FontWeight.w600,
+                ),
+              ),
+              subtitle: Text(DateFormat('dd MMM yyyy', 'id_ID').format(e.date)),
+            );
+          }),
+      ],
+    );
+  }
+}
+
+class _SavingsFab extends StatelessWidget {
+  const _SavingsFab({
+    required this.open,
+    required this.onTap,
+    required this.onDeposit,
+    required this.onWithdraw,
+  });
+
+  final bool open;
+  final VoidCallback onTap;
+  final VoidCallback onDeposit;
+  final VoidCallback onWithdraw;
+
+  @override
+  Widget build(BuildContext context) {
+    return Column(
+      mainAxisSize: MainAxisSize.min,
+      crossAxisAlignment: CrossAxisAlignment.end,
+      children: [
+        AnimatedSlide(
+          duration: const Duration(milliseconds: 200),
+          curve: Curves.easeOutCubic,
+          offset: open ? Offset.zero : const Offset(0, 0.15),
+          child: AnimatedOpacity(
+            duration: const Duration(milliseconds: 160),
+            opacity: open ? 1 : 0,
+            child: IgnorePointer(
+              ignoring: !open,
+              child: Column(
+                mainAxisSize: MainAxisSize.min,
+                crossAxisAlignment: CrossAxisAlignment.end,
+                children: [
+                  _FabAction(
+                    label: 'Tarik',
+                    icon: Icons.remove,
+                    onTap: onWithdraw,
+                  ),
+                  const SizedBox(height: 12),
+                  _FabAction(label: 'Setor', icon: Icons.add, onTap: onDeposit),
+                  const SizedBox(height: 12),
+                ],
+              ),
+            ),
+          ),
+        ),
+        FloatingActionButton(
+          heroTag: 'savings-fab',
+          elevation: 0,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(18),
+          ),
+          onPressed: onTap,
+          child: Icon(open ? Icons.close_rounded : Icons.add),
+        ),
+      ],
+    );
   }
 }
 

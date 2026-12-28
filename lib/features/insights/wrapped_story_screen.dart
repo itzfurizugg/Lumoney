@@ -556,22 +556,6 @@ class _WrappedStoryScreenState extends State<WrappedStoryScreen>
                 ),
               ),
               const SizedBox(height: 10),
-              SizedBox(
-                width: double.infinity,
-                child: OutlinedButton.icon(
-                  style: OutlinedButton.styleFrom(
-                    foregroundColor: fg,
-                    side: BorderSide(color: fg.withValues(alpha: 0.4)),
-                    minimumSize: const Size.fromHeight(48),
-                    shape: RoundedRectangleBorder(
-                      borderRadius: BorderRadius.circular(14),
-                    ),
-                  ),
-                  onPressed: _restart,
-                  icon: const Icon(Icons.replay_rounded, size: 18),
-                  label: const Text('Putar ulang'),
-                ),
-              ),
             ],
           ),
         );

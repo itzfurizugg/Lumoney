@@ -78,35 +78,7 @@ class SavingsScreen extends ConsumerWidget {
               children: [
                 Card(
                   margin: EdgeInsets.zero,
-                  child: Padding(
-                    padding: const EdgeInsets.all(20),
-                    child: Column(
-                      crossAxisAlignment: CrossAxisAlignment.start,
-                      children: [
-                        Text(
-                          'Total terkumpul',
-                          style: tt.labelLarge?.copyWith(
-                            color: cs.onSurfaceVariant,
-                          ),
-                        ),
-                        const SizedBox(height: 6),
-                        Text(
-                          CurrencyFormat.idr(totalSaved),
-                          style: tt.headlineMedium?.copyWith(
-                            fontWeight: FontWeight.w600,
-                            color: cs.primary,
-                          ),
-                        ),
-                        const SizedBox(height: 4),
-                        Text(
-                          '${goals.length} celengan aktif',
-                          style: tt.bodyMedium?.copyWith(
-                            color: cs.onSurfaceVariant,
-                          ),
-                        ),
-                      ],
-                    ),
-                  ),
+                  child: Padding(padding: const EdgeInsets.all(20)),
                 ),
                 const SizedBox(height: 16),
                 ...goals.map(
@@ -139,11 +111,7 @@ class _GoalCard extends ConsumerWidget {
       saved: saved,
       progress: 0,
       onTap: () {
-        Navigator.of(context).push(
-          MaterialPageRoute<void>(
-            builder: (_) => SavingsDetailScreen(goalId: goal.id),
-          ),
-        );
+        Navigator.of(context).push(SavingsDetailScreen.route(goal.id));
       },
     );
   }
