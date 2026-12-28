@@ -1,7 +1,6 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
-import '../../core/utils/currency_format.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import '../../shared/widgets/app_fade_in.dart';
@@ -67,19 +66,10 @@ class SavingsScreen extends ConsumerWidget {
               ),
             );
           }
-          final totalSaved = goals.fold<int>(0, (sum, g) {
-            final entries =
-                ref.watch(savingsEntriesProvider(g.id)).valueOrNull ?? [];
-            return sum + entries.fold<int>(0, (s, e) => s + e.amount);
-          });
           return AppFadeIn(
             child: ListView(
               padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
               children: [
-                Card(
-                  margin: EdgeInsets.zero,
-                  child: Padding(padding: const EdgeInsets.all(20)),
-                ),
                 const SizedBox(height: 16),
                 ...goals.map(
                   (g) => Padding(

@@ -13,6 +13,7 @@ import '../../data/providers.dart';
 import '../../data/repositories/savings_repository.dart';
 import '../../shared/widgets/app_bar_back_button.dart';
 import '../../shared/widgets/rupiah_field.dart';
+import '../../shared/widgets/top_stretch_rect_tween.dart';
 import 'savings_form_screen.dart';
 import 'savings_hero.dart';
 
@@ -37,6 +38,13 @@ class SavingsDetailScreen extends ConsumerStatefulWidget {
 class _SavingsDetailScreenState extends ConsumerState<SavingsDetailScreen> {
   bool _fabOpen = false;
   final _headerHeight = _MeasuredHeight(380);
+  final _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
@@ -75,7 +83,11 @@ class _SavingsDetailScreenState extends ConsumerState<SavingsDetailScreen> {
     return Hero(
       tag: savingsHeroTag(goal.id),
       curve: Curves.fastOutSlowIn,
+      createRectTween: topStretchRectTween,
       flightShuttleBuilder: (context, animation, direction, from, to) {
+        final scrollOffset = _scrollController.hasClients
+            ? _scrollController.offset
+            : 0.0;
         return _SavingsDetailSurface(
           goal: goal,
           saved: saved,
@@ -87,10 +99,12 @@ class _SavingsDetailScreenState extends ConsumerState<SavingsDetailScreen> {
           onBack: () {},
           onEdit: () {},
           onDelete: () {},
-          fabOpen: false,
+          fabOpen: _fabOpen,
           onFabTap: () {},
           onDeposit: () {},
           onWithdraw: () {},
+          initialScrollOffset: scrollOffset,
+          syncScrollToAnimation: direction == HeroFlightDirection.pop,
         );
       },
       child: _SavingsDetailSurface(
@@ -108,6 +122,7 @@ class _SavingsDetailScreenState extends ConsumerState<SavingsDetailScreen> {
         onFabTap: () => setState(() => _fabOpen = !_fabOpen),
         onDeposit: () => openEntry(deposit: true),
         onWithdraw: () => openEntry(deposit: false),
+        controller: _scrollController,
       ),
     );
   }
@@ -291,7 +306,7 @@ class _RenderHeightProbe extends RenderProxyBox {
   }
 }
 
-class _SavingsDetailSurface extends StatelessWidget {
+class _SavingsDetailSurface extends StatefulWidget {
   const _SavingsDetailSurface({
     required this.goal,
     required this.saved,
@@ -307,6 +322,9 @@ class _SavingsDetailSurface extends StatelessWidget {
     required this.onFabTap,
     required this.onDeposit,
     required this.onWithdraw,
+    this.controller,
+    this.initialScrollOffset = 0,
+    this.syncScrollToAnimation = false,
   });
 
   final SavingsGoal goal;
@@ -323,9 +341,77 @@ class _SavingsDetailSurface extends StatelessWidget {
   final VoidCallback onFabTap;
   final VoidCallback onDeposit;
   final VoidCallback onWithdraw;
+  final ScrollController? controller;
+  final double initialScrollOffset;
+  final bool syncScrollToAnimation;
+
+  @override
+  State<_SavingsDetailSurface> createState() => _SavingsDetailSurfaceState();
+}
+
+class _SavingsDetailSurfaceState extends State<_SavingsDetailSurface> {
+  late final ScrollController _controller;
+  late final bool _ownsController;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownsController = widget.controller == null;
+    _controller =
+        widget.controller ??
+        ScrollController(initialScrollOffset: widget.initialScrollOffset);
+    if (widget.syncScrollToAnimation) {
+      widget.animation.addListener(_syncScroll);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _SavingsDetailSurface oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.animation != widget.animation ||
+        oldWidget.syncScrollToAnimation != widget.syncScrollToAnimation) {
+      if (oldWidget.syncScrollToAnimation) {
+        oldWidget.animation.removeListener(_syncScroll);
+      }
+      if (widget.syncScrollToAnimation) {
+        widget.animation.addListener(_syncScroll);
+      }
+    }
+  }
+
+  void _syncScroll() {
+    if (!mounted || !_controller.hasClients) return;
+    final progress = widget.animation.value.clamp(0.0, 1.0);
+    final position = _controller.position;
+    final target = (widget.initialScrollOffset * progress)
+        .clamp(position.minScrollExtent, position.maxScrollExtent)
+        .toDouble();
+    if ((position.pixels - target).abs() > 0.5) {
+      _controller.jumpTo(target);
+    }
+  }
+
+  @override
+  void dispose() {
+    if (widget.syncScrollToAnimation) {
+      widget.animation.removeListener(_syncScroll);
+    }
+    if (_ownsController) {
+      _controller.dispose();
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final goal = widget.goal;
+    final saved = widget.saved;
+    final entries = widget.entries;
+    final entriesLoading = widget.entriesLoading;
+    final eta = widget.eta;
+    final animation = widget.animation;
+    final headerHeight = widget.headerHeight;
+    final fabOpen = widget.fabOpen;
     final cs = Theme.of(context).colorScheme;
     final overlayStyle = cs.brightness == Brightness.dark
         ? SystemUiOverlayStyle.light
@@ -393,6 +479,7 @@ class _SavingsDetailSurface extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 ListView(
+                  controller: _controller,
                   physics: progress < 1
                       ? const NeverScrollableScrollPhysics()
                       : null,
@@ -431,18 +518,18 @@ class _SavingsDetailSurface extends StatelessWidget {
                             IconButton(
                               tooltip: 'Kembali',
                               icon: const Icon(Icons.arrow_back_rounded),
-                              onPressed: onBack,
+                              onPressed: widget.onBack,
                             ),
                             const Spacer(),
                             IconButton(
                               tooltip: 'Edit celengan',
                               icon: const Icon(Icons.edit_outlined),
-                              onPressed: onEdit,
+                              onPressed: widget.onEdit,
                             ),
                             IconButton(
                               tooltip: 'Hapus celengan',
                               icon: const Icon(Icons.delete_outline),
-                              onPressed: onDelete,
+                              onPressed: widget.onDelete,
                             ),
                             const SizedBox(width: 8),
                           ],
@@ -458,9 +545,9 @@ class _SavingsDetailSurface extends StatelessWidget {
                     opacity: chromeT,
                     child: _SavingsFab(
                       open: fabOpen,
-                      onTap: onFabTap,
-                      onDeposit: onDeposit,
-                      onWithdraw: onWithdraw,
+                      onTap: widget.onFabTap,
+                      onDeposit: widget.onDeposit,
+                      onWithdraw: widget.onWithdraw,
                     ),
                   ),
                 ),
@@ -639,7 +726,7 @@ class _SavingsFab extends StatelessWidget {
           ),
         ),
         FloatingActionButton(
-          heroTag: 'savings-fab',
+          heroTag: null,
           elevation: 0,
           shape: RoundedRectangleBorder(
             borderRadius: BorderRadius.circular(18),
@@ -679,7 +766,7 @@ class _FabAction extends StatelessWidget {
         ),
         const SizedBox(width: 12),
         FloatingActionButton.small(
-          heroTag: label,
+          heroTag: null,
           elevation: 0,
           backgroundColor: cs.secondaryContainer,
           foregroundColor: cs.onSecondaryContainer,

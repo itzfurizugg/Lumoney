@@ -1,3 +1,5 @@
+import 'dart:math' as math;
+
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
@@ -5,6 +7,7 @@ import 'package:speech_to_text/speech_recognition_error.dart';
 import 'package:speech_to_text/speech_recognition_result.dart';
 import 'package:speech_to_text/speech_to_text.dart';
 
+import '../../app/theme.dart';
 import '../../core/utils/rupiah_input_formatter.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
@@ -51,12 +54,82 @@ class _VoiceInputScreenState extends ConsumerState<VoiceInputScreen>
   VoiceParseResult? _result;
   int _analysisVersion = 0;
 
-  static const _examples = <String>[
-    'Saya hari ini beli ayam 10rb jam 12 siang di deket rumah',
-    'Terima gaji 5 juta pakai BCA',
-    'Transfer 100rb dari BCA ke Cash',
-    'Tambah dompet GoPay saldo 100rb',
-    'Buat celengan liburan target 5 juta',
+  static final ColorScheme _voiceColorScheme =
+      ColorScheme.fromSeed(
+        seedColor: AppColors.seed,
+        brightness: Brightness.dark,
+      ).copyWith(
+        surface: const Color(0xFF0B0D14),
+        surfaceContainerLowest: const Color(0xFF07080D),
+        surfaceContainerLow: const Color(0xFF11141C),
+        surfaceContainer: const Color(0xFF161A24),
+        surfaceContainerHigh: const Color(0xFF1A1E28),
+        surfaceContainerHighest: const Color(0xFF232838),
+        onSurface: const Color(0xFFEEF0F5),
+        onSurfaceVariant: const Color(0xFFA3A9B8),
+        outline: const Color(0xFF7A8296),
+        outlineVariant: const Color(0xFF2A3040),
+        primary: const Color(0xFF5EEAD4),
+        onPrimary: const Color(0xFF00201C),
+        primaryContainer: const Color(0xFF123D38),
+        onPrimaryContainer: const Color(0xFFB7F7EE),
+        error: const Color(0xFFE5484D),
+        onError: const Color(0xFF1A0505),
+      );
+
+  static final ThemeData _voiceTheme = _buildVoiceTheme();
+
+  static ThemeData _buildVoiceTheme() {
+    final base = AppTheme.dark(colorScheme: _voiceColorScheme);
+    final border = OutlineInputBorder(
+      borderRadius: BorderRadius.circular(12),
+      borderSide: BorderSide(color: _voiceColorScheme.outlineVariant),
+    );
+    return base.copyWith(
+      inputDecorationTheme: InputDecorationTheme(
+        filled: true,
+        fillColor: _voiceColorScheme.surfaceContainer,
+        border: border,
+        enabledBorder: border,
+        focusedBorder: OutlineInputBorder(
+          borderRadius: BorderRadius.circular(12),
+          borderSide: BorderSide(color: _voiceColorScheme.primary, width: 1.5),
+        ),
+        contentPadding: const EdgeInsets.symmetric(
+          horizontal: 14,
+          vertical: 12,
+        ),
+      ),
+      filledButtonTheme: FilledButtonThemeData(
+        style: FilledButton.styleFrom(
+          minimumSize: const Size(64, 44),
+          padding: const EdgeInsets.symmetric(horizontal: 20, vertical: 12),
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(12),
+          ),
+          textStyle: base.textTheme.labelLarge,
+          elevation: 0,
+        ),
+      ),
+      chipTheme: base.chipTheme.copyWith(
+        shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(8)),
+        side: BorderSide(color: _voiceColorScheme.outlineVariant),
+        labelStyle: base.textTheme.bodySmall?.copyWith(
+          color: _voiceColorScheme.onSurfaceVariant,
+        ),
+      ),
+    );
+  }
+
+  static const _examples = <(String, String)>[
+    (
+      'Beli ayam 10rb',
+      'Saya hari ini beli ayam 10rb jam 12 siang di deket rumah',
+    ),
+    ('Gaji 5 juta', 'Terima gaji 5 juta pakai BCA'),
+    ('Transfer 100rb', 'Transfer 100rb dari BCA ke Cash'),
+    ('Dompet GoPay', 'Tambah dompet GoPay saldo 100rb'),
+    ('Celengan liburan', 'Buat celengan liburan target 5 juta'),
   ];
 
   @override
@@ -64,7 +137,7 @@ class _VoiceInputScreenState extends ConsumerState<VoiceInputScreen>
     super.initState();
     _pulseCtrl = AnimationController(
       vsync: this,
-      duration: const Duration(milliseconds: 1900),
+      duration: const Duration(milliseconds: 1600),
     );
   }
 
@@ -211,7 +284,7 @@ class _VoiceInputScreenState extends ConsumerState<VoiceInputScreen>
     final text = _textCtrl.text.trim();
     if (text.isEmpty) {
       setState(
-        () => _speechNotice = 'Ucapkan atau ketik perintah terlebih dahulu.',
+        () => _speechNotice = 'Ucapkan atau ketik perintah terlebih dahulu',
       );
       return;
     }
@@ -235,167 +308,210 @@ class _VoiceInputScreenState extends ConsumerState<VoiceInputScreen>
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final tt = Theme.of(context).textTheme;
+    final cs = _voiceColorScheme;
+    final tt = _voiceTheme.textTheme;
     final wallets = ref.watch(walletsProvider).valueOrNull ?? [];
     final categories = ref.watch(categoriesProvider).valueOrNull ?? [];
     final result = _result;
 
-    return Scaffold(
-      appBar: AppBar(
-        leading: const AppBarBackButton(),
-        leadingWidth: 60,
-        title: const Text('Voice Input'),
-      ),
-      body: ListView(
-        padding: const EdgeInsets.fromLTRB(16, 4, 16, 32),
-        children: [
-          const SizedBox(height: 12),
-          Center(
-            child: _MicOrb(
-              listening: _listening,
-              pulse: _pulseCtrl,
-              onTap: _toggleListening,
-            ),
-          ),
-          const SizedBox(height: 10),
-          Center(
-            child: AnimatedSwitcher(
-              duration: const Duration(milliseconds: 220),
-              child: Text(
-                _listening ? 'Mendengarkan...' : 'Ketuk mikrofon lalu bicara',
-                key: ValueKey(_listening),
-                style: tt.titleSmall?.copyWith(
-                  color: _listening ? cs.primary : cs.onSurfaceVariant,
-                ),
-              ),
-            ),
-          ),
-          const SizedBox(height: 4),
-          Center(
-            child: Text(
-              'Diproses di perangkat',
-              style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-            ),
-          ),
-          if (_speechNotice != null) ...[
-            const SizedBox(height: 14),
-            Container(
-              padding: const EdgeInsets.all(12),
-              decoration: BoxDecoration(
-                color: cs.errorContainer.withValues(alpha: 0.45),
-                borderRadius: BorderRadius.circular(16),
-                border: Border.all(color: cs.error.withValues(alpha: 0.2)),
-              ),
-              child: Row(
-                crossAxisAlignment: CrossAxisAlignment.start,
-                children: [
-                  Icon(
-                    Icons.info_outline_rounded,
-                    size: 18,
-                    color: cs.onErrorContainer,
+    final topInset = MediaQuery.paddingOf(context).top;
+
+    return Theme(
+      data: _voiceTheme,
+      child: Scaffold(
+        backgroundColor: cs.surface,
+        extendBodyBehindAppBar: true,
+        appBar: AppBar(
+          leading: const AppBarBackButton(),
+          backgroundColor: Colors.transparent,
+          surfaceTintColor: Colors.transparent,
+        ),
+        body: Stack(
+          fit: StackFit.expand,
+          children: [
+            const _LedgerBackground(),
+            CustomScrollView(
+              slivers: [
+                SliverPadding(
+                  padding: EdgeInsets.fromLTRB(
+                    24,
+                    topInset + kToolbarHeight + 16,
+                    24,
+                    32,
                   ),
-                  const SizedBox(width: 8),
-                  Expanded(
-                    child: Text(
-                      _speechNotice!,
-                      style: tt.bodySmall?.copyWith(color: cs.onErrorContainer),
+                  sliver: SliverFillRemaining(
+                    hasScrollBody: false,
+                    child: Column(
+                      mainAxisAlignment: MainAxisAlignment.center,
+                      crossAxisAlignment: CrossAxisAlignment.stretch,
+                      children: [
+                        Center(
+                          child: _MicOrb(
+                            listening: _listening,
+                            onTap: _toggleListening,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Center(
+                          child: _LiveWave(
+                            pulse: _pulseCtrl,
+                            active: _listening,
+                          ),
+                        ),
+                        const SizedBox(height: 4),
+                        Center(
+                          child: AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 160),
+                            child: Text(
+                              _listening
+                                  ? 'Mendengarkan'
+                                  : 'Ketuk untuk bicara',
+                              key: ValueKey(_listening),
+                              style: tt.bodyMedium?.copyWith(
+                                color: _listening
+                                    ? cs.primary
+                                    : cs.onSurfaceVariant,
+                              ),
+                            ),
+                          ),
+                        ),
+                        if (_speechNotice != null) ...[
+                          const SizedBox(height: 16),
+                          Text(
+                            _speechNotice!,
+                            textAlign: TextAlign.center,
+                            style: tt.bodySmall?.copyWith(color: cs.error),
+                          ),
+                        ],
+                        const SizedBox(height: 24),
+                        Container(
+                          padding: const EdgeInsets.fromLTRB(16, 4, 4, 4),
+                          decoration: BoxDecoration(
+                            color: cs.surfaceContainerLow,
+                            borderRadius: BorderRadius.circular(16),
+                            border: Border.all(
+                              color: cs.outlineVariant.withValues(alpha: 0.8),
+                            ),
+                          ),
+                          child: Row(
+                            crossAxisAlignment: CrossAxisAlignment.end,
+                            children: [
+                              Expanded(
+                                child: TextField(
+                                  controller: _textCtrl,
+                                  minLines: 1,
+                                  maxLines: 3,
+                                  textCapitalization:
+                                      TextCapitalization.sentences,
+                                  onChanged: (_) => setState(() {}),
+                                  style: tt.bodyMedium,
+                                  decoration: InputDecoration(
+                                    hintText: 'Ketik perintah',
+                                    hintStyle: tt.bodyMedium?.copyWith(
+                                      color: cs.onSurfaceVariant,
+                                    ),
+                                    filled: false,
+                                    border: InputBorder.none,
+                                    enabledBorder: InputBorder.none,
+                                    focusedBorder: InputBorder.none,
+                                    contentPadding: const EdgeInsets.symmetric(
+                                      vertical: 12,
+                                    ),
+                                  ),
+                                ),
+                              ),
+                              const SizedBox(width: 4),
+                              IconButton.filled(
+                                tooltip: 'Analisis',
+                                onPressed: _analyzing ? null : _analyze,
+                                icon: const Icon(
+                                  Icons.arrow_upward_rounded,
+                                  size: 18,
+                                ),
+                                style: IconButton.styleFrom(
+                                  minimumSize: const Size(44, 44),
+                                  maximumSize: const Size(44, 44),
+                                  padding: EdgeInsets.zero,
+                                  backgroundColor: cs.primary,
+                                  foregroundColor: cs.onPrimary,
+                                  disabledBackgroundColor:
+                                      cs.surfaceContainerHigh,
+                                  disabledForegroundColor: cs.outline,
+                                  shape: RoundedRectangleBorder(
+                                    borderRadius: BorderRadius.circular(12),
+                                  ),
+                                ),
+                              ),
+                            ],
+                          ),
+                        ),
+                        const SizedBox(height: 12),
+                        SizedBox(
+                          height: 36,
+                          child: ListView.separated(
+                            scrollDirection: Axis.horizontal,
+                            itemCount: _examples.length,
+                            separatorBuilder: (_, _) =>
+                                const SizedBox(width: 8),
+                            itemBuilder: (context, index) {
+                              final (label, command) = _examples[index];
+                              return Center(
+                                child: Material(
+                                  color: cs.surfaceContainerLow,
+                                  borderRadius: BorderRadius.circular(8),
+                                  child: InkWell(
+                                    borderRadius: BorderRadius.circular(8),
+                                    onTap: () => _useExample(command),
+                                    child: Padding(
+                                      padding: const EdgeInsets.symmetric(
+                                        horizontal: 12,
+                                        vertical: 8,
+                                      ),
+                                      child: Text(
+                                        label,
+                                        style: tt.bodySmall?.copyWith(
+                                          color: cs.onSurfaceVariant,
+                                        ),
+                                      ),
+                                    ),
+                                  ),
+                                ),
+                              );
+                            },
+                          ),
+                        ),
+                        if (result != null) ...[
+                          const SizedBox(height: 24),
+                          AnimatedSwitcher(
+                            duration: const Duration(milliseconds: 240),
+                            switchInCurve: Curves.easeOutCubic,
+                            transitionBuilder: (child, animation) =>
+                                FadeTransition(
+                                  opacity: animation,
+                                  child: SlideTransition(
+                                    position: Tween<Offset>(
+                                      begin: const Offset(0, 0.03),
+                                      end: Offset.zero,
+                                    ).animate(animation),
+                                    child: child,
+                                  ),
+                                ),
+                            child: _buildResult(
+                              result,
+                              wallets,
+                              categories,
+                              key: ValueKey('result-$_analysisVersion'),
+                            ),
+                          ),
+                        ],
+                      ],
                     ),
                   ),
-                ],
-              ),
-            ),
-          ],
-          const SizedBox(height: 16),
-          Container(
-            padding: const EdgeInsets.fromLTRB(14, 10, 14, 12),
-            decoration: BoxDecoration(
-              color: cs.surfaceContainerLow,
-              borderRadius: BorderRadius.circular(20),
-              border: Border.all(
-                color: cs.outlineVariant.withValues(alpha: 0.45),
-              ),
-            ),
-            child: Column(
-              crossAxisAlignment: CrossAxisAlignment.stretch,
-              children: [
-                TextField(
-                  controller: _textCtrl,
-                  minLines: 2,
-                  maxLines: 4,
-                  textCapitalization: TextCapitalization.sentences,
-                  onChanged: (_) => setState(() {}),
-                  decoration: InputDecoration(
-                    labelText: 'Hasil suara / perintah',
-                    hintText:
-                        'Contoh: beli ayam 10rb jam 12 siang di dekat rumah',
-                    filled: false,
-                    border: InputBorder.none,
-                    enabledBorder: InputBorder.none,
-                    focusedBorder: InputBorder.none,
-                    contentPadding: EdgeInsets.zero,
-                    suffixIcon: _textCtrl.text.isEmpty
-                        ? null
-                        : IconButton(
-                            tooltip: 'Hapus',
-                            onPressed: () => setState(() {
-                              _textCtrl.clear();
-                              _result = null;
-                            }),
-                            icon: const Icon(Icons.close_rounded),
-                          ),
-                  ),
-                ),
-                const SizedBox(height: 6),
-                FilledButton(
-                  onPressed: _analyzing ? null : _analyze,
-                  child: const Text('Analisis Perintah'),
                 ),
               ],
             ),
-          ),
-          const SizedBox(height: 16),
-          Text('Contoh perintah', style: tt.titleSmall),
-          const SizedBox(height: 8),
-          Wrap(
-            spacing: 8,
-            runSpacing: 8,
-            children: [
-              for (final example in _examples)
-                ActionChip(
-                  label: Text(
-                    example,
-                    maxLines: 1,
-                    overflow: TextOverflow.ellipsis,
-                  ),
-                  onPressed: () => _useExample(example),
-                ),
-            ],
-          ),
-          if (result != null) ...[
-            const SizedBox(height: 22),
-            AnimatedSwitcher(
-              duration: const Duration(milliseconds: 280),
-              switchInCurve: Curves.easeOutCubic,
-              transitionBuilder: (child, animation) => FadeTransition(
-                opacity: animation,
-                child: SlideTransition(
-                  position: Tween<Offset>(
-                    begin: const Offset(0, 0.04),
-                    end: Offset.zero,
-                  ).animate(animation),
-                  child: child,
-                ),
-              ),
-              child: _buildResult(
-                result,
-                wallets,
-                categories,
-                key: ValueKey('result-$_analysisVersion'),
-              ),
-            ),
           ],
-        ],
+        ),
       ),
     );
   }
@@ -427,100 +543,179 @@ class _VoiceInputScreenState extends ConsumerState<VoiceInputScreen>
   }
 }
 
+class _LedgerBackground extends StatelessWidget {
+  const _LedgerBackground();
+
+  @override
+  Widget build(BuildContext context) {
+    return RepaintBoundary(
+      child: CustomPaint(size: Size.infinite, painter: _LedgerPainter()),
+    );
+  }
+}
+
+class _LedgerPainter extends CustomPainter {
+  static const _top = Color(0xFF0D1018);
+  static const _middle = Color(0xFF0B0D14);
+  static const _bottom = Color(0xFF07080D);
+
+  @override
+  void paint(Canvas canvas, Size size) {
+    if (size.isEmpty) return;
+    final rect = Offset.zero & size;
+    canvas.drawRect(
+      rect,
+      Paint()
+        ..shader = const LinearGradient(
+          begin: Alignment.topCenter,
+          end: Alignment.bottomCenter,
+          colors: [_top, _middle, _bottom],
+          stops: [0, 0.5, 1],
+        ).createShader(rect),
+    );
+    final line = Paint()
+      ..color = const Color(0xFFEEF0F5).withValues(alpha: 0.028)
+      ..strokeWidth = 1;
+    for (double y = 104; y < size.height; y += 48) {
+      canvas.drawLine(Offset(0, y), Offset(size.width, y), line);
+    }
+  }
+
+  @override
+  bool shouldRepaint(covariant _LedgerPainter oldDelegate) => false;
+}
+
 class _MicOrb extends StatelessWidget {
-  const _MicOrb({
-    required this.listening,
-    required this.pulse,
-    required this.onTap,
-  });
+  const _MicOrb({required this.listening, required this.onTap});
 
   final bool listening;
-  final AnimationController pulse;
   final VoidCallback onTap;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    return SizedBox(
-      width: 172,
-      height: 172,
-      child: Stack(
-        alignment: Alignment.center,
-        children: [
-          if (listening)
-            AnimatedBuilder(
-              animation: pulse,
-              builder: (_, _) => CustomPaint(
-                size: const Size(172, 172),
-                painter: _PulsePainter(pulse.value, cs.primary),
-              ),
-            ),
-          GestureDetector(
-            onTap: onTap,
-            child: AnimatedScale(
-              duration: const Duration(milliseconds: 180),
-              curve: Curves.easeOutCubic,
-              scale: listening ? 1.04 : 1,
-              child: AnimatedContainer(
-                duration: const Duration(milliseconds: 200),
-                curve: Curves.easeOutCubic,
-                width: 84,
-                height: 84,
-                decoration: BoxDecoration(
-                  shape: BoxShape.circle,
-                  color: listening ? cs.error : cs.primary,
-                ),
-                child: Icon(
-                  listening ? Icons.stop_rounded : Icons.mic_rounded,
-                  color: listening ? cs.onError : cs.onPrimary,
-                  size: 36,
-                ),
-              ),
+    return Semantics(
+      button: true,
+      label: listening ? 'Berhenti mendengarkan' : 'Mulai mendengarkan',
+      child: GestureDetector(
+        onTap: onTap,
+        child: AnimatedContainer(
+          duration: const Duration(milliseconds: 160),
+          curve: Curves.easeOutCubic,
+          width: 72,
+          height: 72,
+          decoration: BoxDecoration(
+            shape: BoxShape.circle,
+            color: listening ? cs.primary : cs.surfaceContainerHigh,
+            border: Border.all(
+              color: listening ? cs.primary : cs.outlineVariant,
             ),
           ),
-        ],
+          child: Icon(
+            listening ? Icons.stop_rounded : Icons.mic_rounded,
+            color: listening ? cs.onPrimary : cs.onSurface,
+            size: 24,
+          ),
+        ),
       ),
     );
   }
 }
 
-class _PulsePainter extends CustomPainter {
-  _PulsePainter(this.value, this.color);
+class _LiveWave extends StatelessWidget {
+  const _LiveWave({required this.pulse, required this.active});
+
+  final AnimationController pulse;
+  final bool active;
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    return SizedBox(
+      width: 184,
+      height: 28,
+      child: AnimatedBuilder(
+        animation: pulse,
+        builder: (context, _) => CustomPaint(
+          painter: _LiveWavePainter(
+            value: pulse.value,
+            active: active,
+            activeColor: cs.primary,
+            idleColor: cs.outlineVariant,
+          ),
+        ),
+      ),
+    );
+  }
+}
+
+class _LiveWavePainter extends CustomPainter {
+  _LiveWavePainter({
+    required this.value,
+    required this.active,
+    required this.activeColor,
+    required this.idleColor,
+  });
 
   final double value;
-  final Color color;
+  final bool active;
+  final Color activeColor;
+  final Color idleColor;
 
   @override
   void paint(Canvas canvas, Size size) {
-    final center = size.center(Offset.zero);
-    for (var i = 0; i < 3; i++) {
-      final progress = (value + i / 3) % 1;
-      final radius = 44 + progress * 42;
-      final opacity = (1 - progress) * 0.25;
-      final paint = Paint()..color = color.withValues(alpha: opacity);
-      canvas.drawCircle(center, radius, paint);
+    if (size.isEmpty) return;
+    final centerY = size.height / 2;
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 1.5
+      ..strokeCap = StrokeCap.round
+      ..color = active ? activeColor : idleColor;
+
+    if (!active) {
+      canvas.drawLine(Offset(0, centerY), Offset(size.width, centerY), paint);
+      return;
     }
+
+    final phase = value * math.pi * 2;
+    final path = Path();
+    const steps = 64;
+    for (var i = 0; i <= steps; i++) {
+      final t = i / steps;
+      final envelope = math.sin(math.pi * t);
+      final y =
+          centerY +
+          (math.sin(t * math.pi * 2 * 3 + phase) * 5.5 +
+                  math.sin(t * math.pi * 2 * 5 - phase * 1.4) * 2.2) *
+              envelope;
+      final x = size.width * t;
+      if (i == 0) {
+        path.moveTo(x, y);
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    canvas.drawPath(path, paint);
   }
 
   @override
-  bool shouldRepaint(covariant _PulsePainter oldDelegate) {
-    return oldDelegate.value != value || oldDelegate.color != color;
+  bool shouldRepaint(covariant _LiveWavePainter oldDelegate) {
+    return oldDelegate.value != value ||
+        oldDelegate.active != active ||
+        oldDelegate.activeColor != activeColor ||
+        oldDelegate.idleColor != idleColor;
   }
 }
 
 class _ResultCardShell extends StatelessWidget {
   const _ResultCardShell({
     required this.icon,
-    required this.iconColor,
     required this.title,
-    required this.subtitle,
     required this.children,
   });
 
   final IconData icon;
-  final Color iconColor;
   final String title;
-  final String subtitle;
   final List<Widget> children;
 
   @override
@@ -532,35 +727,24 @@ class _ResultCardShell extends StatelessWidget {
       decoration: BoxDecoration(
         color: cs.surfaceContainerLow,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.45)),
+        border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.8)),
       ),
       child: Column(
         crossAxisAlignment: CrossAxisAlignment.stretch,
         children: [
           Row(
             children: [
-              CircleAvatar(
-                radius: 21,
-                backgroundColor: iconColor.withValues(alpha: 0.14),
-                child: Icon(icon, color: iconColor, size: 21),
+              Container(
+                width: 32,
+                height: 32,
+                decoration: BoxDecoration(
+                  color: cs.surfaceContainerHigh,
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                child: Icon(icon, color: cs.onSurfaceVariant, size: 18),
               ),
               const SizedBox(width: 12),
-              Expanded(
-                child: Column(
-                  crossAxisAlignment: CrossAxisAlignment.start,
-                  children: [
-                    Text(title, style: tt.titleMedium),
-                    Text(
-                      subtitle,
-                      style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
-                    ),
-                  ],
-                ),
-              ),
-              Text(
-                'Perlu dicek',
-                style: tt.labelSmall?.copyWith(color: cs.onSurfaceVariant),
-              ),
+              Expanded(child: Text(title, style: tt.titleSmall)),
             ],
           ),
           const SizedBox(height: 16),
@@ -581,29 +765,26 @@ class _UnknownResultCard extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     return Container(
-      padding: const EdgeInsets.all(18),
+      padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: cs.errorContainer.withValues(alpha: 0.45),
+        color: cs.surfaceContainerLow,
         borderRadius: BorderRadius.circular(16),
-        border: Border.all(color: cs.error.withValues(alpha: 0.2)),
+        border: Border.all(color: cs.outlineVariant.withValues(alpha: 0.8)),
       ),
       child: Row(
         crossAxisAlignment: CrossAxisAlignment.start,
         children: [
-          Icon(Icons.error_outline_rounded, color: cs.onErrorContainer),
-          const SizedBox(width: 12),
+          Icon(Icons.error_outline_rounded, color: cs.error, size: 18),
+          const SizedBox(width: 10),
           Expanded(
             child: Column(
               crossAxisAlignment: CrossAxisAlignment.start,
               children: [
-                Text(
-                  'Belum bisa diproses',
-                  style: tt.titleSmall?.copyWith(color: cs.onErrorContainer),
-                ),
+                Text('Belum bisa diproses', style: tt.titleSmall),
                 const SizedBox(height: 4),
                 Text(
                   message,
-                  style: tt.bodySmall?.copyWith(color: cs.onErrorContainer),
+                  style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
                 ),
               ],
             ),
@@ -766,14 +947,9 @@ class _TransactionReviewCardState extends ConsumerState<TransactionReviewCard> {
     }
 
     final accent = switch (_type) {
-      'income' => const Color(0xFF1B6B3A),
+      'income' => const Color(0xFF4CC38A),
       'transfer' => cs.primary,
-      _ => const Color(0xFFBA1A1A),
-    };
-    final title = switch (_type) {
-      'income' => 'Dana Masuk',
-      'transfer' => 'Transfer',
-      _ => 'Dana Keluar',
+      _ => const Color(0xFFE5484D),
     };
 
     return _ResultCardShell(
@@ -782,37 +958,51 @@ class _TransactionReviewCardState extends ConsumerState<TransactionReviewCard> {
         'transfer' => Icons.swap_horiz_rounded,
         _ => Icons.north_east_rounded,
       },
-      iconColor: accent,
-      title: title,
-      subtitle: 'Transaksi dari perintah suara',
+      title: 'Transaksi',
       children: [
-        Text('Jenis transaksi', style: tt.titleSmall),
-        const SizedBox(height: 8),
         Wrap(
           spacing: 8,
           runSpacing: 8,
           children: [
             for (final option in const [
-              (value: 'expense', label: 'Dana Keluar'),
-              (value: 'income', label: 'Dana Masuk'),
+              (value: 'expense', label: 'Dana keluar'),
+              (value: 'income', label: 'Dana masuk'),
               (value: 'transfer', label: 'Transfer'),
             ])
               ChoiceChip(
-                label: Text(option.label),
+                label: Text(
+                  option.label,
+                  style: tt.bodySmall?.copyWith(
+                    color: _type == option.value
+                        ? cs.onPrimaryContainer
+                        : cs.onSurfaceVariant,
+                  ),
+                ),
                 selected: _type == option.value,
                 onSelected: (_) => _changeType(option.value),
+                backgroundColor: cs.surfaceContainerHigh,
+                selectedColor: cs.primaryContainer,
+                side: BorderSide(color: cs.outlineVariant),
+                shape: RoundedRectangleBorder(
+                  borderRadius: BorderRadius.circular(8),
+                ),
+                showCheckmark: false,
+                visualDensity: VisualDensity.compact,
+                materialTapTargetSize: MaterialTapTargetSize.shrinkWrap,
+                padding: const EdgeInsets.symmetric(horizontal: 8),
+                labelPadding: const EdgeInsets.symmetric(horizontal: 4),
               ),
           ],
         ),
-        const SizedBox(height: 14),
+        const SizedBox(height: 16),
         RupiahField(
           controller: _amountCtrl,
           style: tt.titleLarge?.copyWith(
-            fontWeight: FontWeight.w600,
+            fontWeight: FontWeight.w500,
             color: accent,
           ),
           decoration: const InputDecoration(
-            labelText: 'Nominal (Rp)',
+            labelText: 'Nominal',
             prefixText: 'Rp ',
           ),
         ),
@@ -826,7 +1016,7 @@ class _TransactionReviewCardState extends ConsumerState<TransactionReviewCard> {
         TextFormField(
           controller: _noteCtrl,
           maxLines: 2,
-          decoration: const InputDecoration(labelText: 'Deskripsi (opsional)'),
+          decoration: const InputDecoration(labelText: 'Catatan'),
         ),
         const SizedBox(height: 12),
         _LabeledDropdown<String>(
@@ -841,7 +1031,7 @@ class _TransactionReviewCardState extends ConsumerState<TransactionReviewCard> {
                     Icon(
                       AppIcons.resolve(wallet.icon),
                       size: 18,
-                      color: Color(wallet.color),
+                      color: cs.onSurfaceVariant,
                     ),
                     const SizedBox(width: 8),
                     Flexible(
@@ -877,7 +1067,7 @@ class _TransactionReviewCardState extends ConsumerState<TransactionReviewCard> {
                       Icon(
                         AppIcons.resolve(wallet.icon),
                         size: 18,
-                        color: Color(wallet.color),
+                        color: cs.onSurfaceVariant,
                       ),
                       const SizedBox(width: 8),
                       Flexible(
@@ -905,7 +1095,7 @@ class _TransactionReviewCardState extends ConsumerState<TransactionReviewCard> {
                       Icon(
                         AppIcons.resolve(category.icon),
                         size: 18,
-                        color: Color(category.color),
+                        color: cs.onSurfaceVariant,
                       ),
                       const SizedBox(width: 8),
                       Flexible(
@@ -921,26 +1111,53 @@ class _TransactionReviewCardState extends ConsumerState<TransactionReviewCard> {
             onChanged: (value) => setState(() => _categoryId = value),
           ),
         ],
-        const SizedBox(height: 4),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          leading: Icon(Icons.schedule_rounded, color: cs.onSurfaceVariant),
-          title: const Text('Tanggal & waktu'),
-          subtitle: Text(
-            DateFormat('dd MMM yyyy, HH:mm', 'id_ID').format(_date),
+        const SizedBox(height: 8),
+        Material(
+          color: Colors.transparent,
+          child: InkWell(
+            borderRadius: BorderRadius.circular(8),
+            onTap: _pickDateTime,
+            child: Padding(
+              padding: const EdgeInsets.symmetric(vertical: 8),
+              child: Row(
+                children: [
+                  Icon(
+                    Icons.schedule_rounded,
+                    size: 18,
+                    color: cs.onSurfaceVariant,
+                  ),
+                  const SizedBox(width: 10),
+                  Expanded(
+                    child: Column(
+                      crossAxisAlignment: CrossAxisAlignment.start,
+                      children: [
+                        Text(
+                          'Tanggal',
+                          style: tt.bodySmall?.copyWith(
+                            color: cs.onSurfaceVariant,
+                          ),
+                        ),
+                        const SizedBox(height: 2),
+                        Text(
+                          DateFormat(
+                            'dd MMM yyyy, HH:mm',
+                            'id_ID',
+                          ).format(_date),
+                          style: tt.bodyMedium,
+                        ),
+                      ],
+                    ),
+                  ),
+                ],
+              ),
+            ),
           ),
-          trailing: Icon(
-            Icons.calendar_today_rounded,
-            size: 20,
-            color: cs.onSurfaceVariant,
-          ),
-          onTap: _pickDateTime,
         ),
-        const SizedBox(height: 12),
+        const SizedBox(height: 16),
         FilledButton.icon(
           onPressed: _saving ? null : _save,
-          icon: const Icon(Icons.check_rounded),
-          label: Text(_saving ? 'Menyimpan...' : 'Simpan Transaksi'),
+          icon: const Icon(Icons.check_rounded, size: 18),
+          label: Text(_saving ? 'Menyimpan' : 'Simpan transaksi'),
         ),
       ],
     );
@@ -1053,9 +1270,7 @@ class _WalletReviewCardState extends ConsumerState<WalletReviewCard> {
   Widget build(BuildContext context) {
     return _ResultCardShell(
       icon: AppIcons.resolve(_icon),
-      iconColor: Color(_color),
-      title: 'Dompet Baru',
-      subtitle: 'Dompet dari perintah suara',
+      title: 'Dompet baru',
       children: [
         TextFormField(
           controller: _nameCtrl,
@@ -1066,22 +1281,22 @@ class _WalletReviewCardState extends ConsumerState<WalletReviewCard> {
         RupiahField(
           controller: _balanceCtrl,
           decoration: const InputDecoration(
-            labelText: 'Saldo awal (Rp)',
+            labelText: 'Saldo awal',
             prefixText: 'Rp ',
           ),
         ),
-        const SizedBox(height: 20),
+        const SizedBox(height: 16),
         IconColorPicker(
           icon: _icon,
           color: _color,
           onIconChanged: (icon) => setState(() => _icon = icon),
           onColorChanged: (color) => setState(() => _color = color),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 16),
         FilledButton.icon(
           onPressed: _saving ? null : _save,
-          icon: const Icon(Icons.check_rounded),
-          label: Text(_saving ? 'Menyimpan...' : 'Simpan Dompet'),
+          icon: const Icon(Icons.check_rounded, size: 18),
+          label: Text(_saving ? 'Menyimpan' : 'Simpan dompet'),
         ),
       ],
     );
@@ -1144,9 +1359,7 @@ class _SavingsReviewCardState extends ConsumerState<SavingsReviewCard> {
   Widget build(BuildContext context) {
     return _ResultCardShell(
       icon: Icons.savings_outlined,
-      iconColor: const Color(0xFF006A60),
-      title: 'Celengan Baru',
-      subtitle: 'Celengan dari perintah suara',
+      title: 'Celengan baru',
       children: [
         TextFormField(
           controller: _nameCtrl,
@@ -1157,21 +1370,21 @@ class _SavingsReviewCardState extends ConsumerState<SavingsReviewCard> {
         TextFormField(
           controller: _purposeCtrl,
           maxLines: 2,
-          decoration: const InputDecoration(labelText: 'Tujuan / deskripsi'),
+          decoration: const InputDecoration(labelText: 'Tujuan'),
         ),
         const SizedBox(height: 12),
         RupiahField(
           controller: _targetCtrl,
           decoration: const InputDecoration(
-            labelText: 'Target nominal (Rp)',
+            labelText: 'Target',
             prefixText: 'Rp ',
           ),
         ),
-        const SizedBox(height: 18),
+        const SizedBox(height: 16),
         FilledButton.icon(
           onPressed: _saving ? null : _save,
-          icon: const Icon(Icons.check_rounded),
-          label: Text(_saving ? 'Menyimpan...' : 'Simpan Celengan'),
+          icon: const Icon(Icons.check_rounded, size: 18),
+          label: Text(_saving ? 'Menyimpan' : 'Simpan celengan'),
         ),
       ],
     );
@@ -1235,7 +1448,7 @@ class _LabeledDropdown<T> extends StatelessWidget {
           ),
           items: items,
           onChanged: onChanged,
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(12),
           dropdownColor: cs.surfaceContainerHigh,
         ),
       ),

@@ -2,6 +2,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../shared/widgets/top_stretch_rect_tween.dart';
 import 'monthly_report.dart';
 import 'recap_motif.dart';
 
@@ -27,6 +28,7 @@ class RecapHero extends StatelessWidget {
     return Hero(
       tag: recapHeroTag(report),
       curve: Curves.easeOutCubic,
+      createRectTween: topStretchRectTween,
       flightShuttleBuilder: (context, animation, direction, from, to) {
         return RepaintBoundary(
           child: AnimatedBuilder(

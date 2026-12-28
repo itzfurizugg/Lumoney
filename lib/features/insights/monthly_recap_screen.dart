@@ -4,10 +4,11 @@ import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../core/utils/currency_format.dart';
+import '../../shared/widgets/top_stretch_rect_tween.dart';
 import 'monthly_report.dart';
 import 'recap_hero.dart';
 
-class MonthlyRecapScreen extends StatelessWidget {
+class MonthlyRecapScreen extends StatefulWidget {
   const MonthlyRecapScreen({super.key, required this.report});
 
   final MonthlyReportData report;
@@ -22,39 +23,124 @@ class MonthlyRecapScreen extends StatelessWidget {
   }
 
   @override
+  State<MonthlyRecapScreen> createState() => _MonthlyRecapScreenState();
+}
+
+class _MonthlyRecapScreenState extends State<MonthlyRecapScreen> {
+  final _scrollController = ScrollController();
+
+  @override
+  void dispose() {
+    _scrollController.dispose();
+    super.dispose();
+  }
+
+  @override
   Widget build(BuildContext context) {
+    final report = widget.report;
     return Hero(
       tag: recapHeroTag(report),
       curve: Curves.fastOutSlowIn,
+      createRectTween: topStretchRectTween,
       flightShuttleBuilder: (context, animation, direction, from, to) {
+        final scrollOffset = _scrollController.hasClients
+            ? _scrollController.offset
+            : 0.0;
         return _RecapSurface(
           report: report,
           animation: animation,
           onBack: () {},
+          initialScrollOffset: scrollOffset,
+          syncScrollToAnimation: direction == HeroFlightDirection.pop,
         );
       },
       child: _RecapSurface(
         report: report,
         animation: const AlwaysStoppedAnimation<double>(1),
+        controller: _scrollController,
         onBack: () => Navigator.of(context).pop(),
       ),
     );
   }
 }
 
-class _RecapSurface extends StatelessWidget {
+class _RecapSurface extends StatefulWidget {
   const _RecapSurface({
     required this.report,
     required this.animation,
     required this.onBack,
+    this.controller,
+    this.initialScrollOffset = 0,
+    this.syncScrollToAnimation = false,
   });
 
   final MonthlyReportData report;
   final Animation<double> animation;
   final VoidCallback onBack;
+  final ScrollController? controller;
+  final double initialScrollOffset;
+  final bool syncScrollToAnimation;
+
+  @override
+  State<_RecapSurface> createState() => _RecapSurfaceState();
+}
+
+class _RecapSurfaceState extends State<_RecapSurface> {
+  late final ScrollController _controller;
+  late final bool _ownsController;
+
+  @override
+  void initState() {
+    super.initState();
+    _ownsController = widget.controller == null;
+    _controller =
+        widget.controller ??
+        ScrollController(initialScrollOffset: widget.initialScrollOffset);
+    if (widget.syncScrollToAnimation) {
+      widget.animation.addListener(_syncScroll);
+    }
+  }
+
+  @override
+  void didUpdateWidget(covariant _RecapSurface oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.animation != widget.animation ||
+        oldWidget.syncScrollToAnimation != widget.syncScrollToAnimation) {
+      if (oldWidget.syncScrollToAnimation) {
+        oldWidget.animation.removeListener(_syncScroll);
+      }
+      if (widget.syncScrollToAnimation) {
+        widget.animation.addListener(_syncScroll);
+      }
+    }
+  }
+
+  void _syncScroll() {
+    if (!mounted || !_controller.hasClients) return;
+    final progress = widget.animation.value.clamp(0.0, 1.0);
+    final position = _controller.position;
+    final target = (widget.initialScrollOffset * progress)
+        .clamp(position.minScrollExtent, position.maxScrollExtent)
+        .toDouble();
+    if ((position.pixels - target).abs() > 0.5) {
+      _controller.jumpTo(target);
+    }
+  }
+
+  @override
+  void dispose() {
+    if (widget.syncScrollToAnimation) {
+      widget.animation.removeListener(_syncScroll);
+    }
+    if (_ownsController) {
+      _controller.dispose();
+    }
+    super.dispose();
+  }
 
   @override
   Widget build(BuildContext context) {
+    final report = widget.report;
     final style = report.style;
     final fg = style.foreground;
     final overlayStyle = fg.computeLuminance() > 0.5
@@ -62,10 +148,10 @@ class _RecapSurface extends StatelessWidget {
         : SystemUiOverlayStyle.dark;
 
     return AnimatedBuilder(
-      animation: animation,
+      animation: widget.animation,
       child: _RecapBody(report: report),
       builder: (context, body) {
-        final progress = animation.value.clamp(0.0, 1.0);
+        final progress = widget.animation.value.clamp(0.0, 1.0);
         final radius = lerpDouble(16, 0, progress)!;
         final topInset = MediaQuery.paddingOf(context).top;
         final topSpace = (topInset + kToolbarHeight) * progress;
@@ -94,6 +180,7 @@ class _RecapSurface extends StatelessWidget {
               fit: StackFit.expand,
               children: [
                 ListView(
+                  controller: _controller,
                   physics: progress < 1
                       ? const NeverScrollableScrollPhysics()
                       : null,
@@ -132,7 +219,7 @@ class _RecapSurface extends StatelessWidget {
                             tooltip: 'Kembali',
                             color: fg,
                             icon: const Icon(Icons.arrow_back_rounded),
-                            onPressed: onBack,
+                            onPressed: widget.onBack,
                           ),
                         ),
                       ),

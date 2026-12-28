@@ -5,6 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../core/utils/currency_format.dart';
 import '../../data/database/app_database.dart';
+import '../../shared/widgets/top_stretch_rect_tween.dart';
 
 String savingsHeroTag(String goalId) => 'savings-goal-$goalId';
 
@@ -36,6 +37,7 @@ class SavingsHero extends StatelessWidget {
     return Hero(
       tag: savingsHeroTag(goal.id),
       curve: Curves.fastOutSlowIn,
+      createRectTween: topStretchRectTween,
       flightShuttleBuilder: (context, animation, direction, from, to) {
         return RepaintBoundary(
           child: AnimatedBuilder(
