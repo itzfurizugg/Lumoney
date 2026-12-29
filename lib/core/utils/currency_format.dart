@@ -1,13 +1,26 @@
 import 'package:intl/intl.dart';
 
+enum CurrencyStyle {
+  rupiah('Rupiah (Rp)', 'Rp'),
+  idr('Indonesian Rupiah (IDR)', 'IDR');
+
+  const CurrencyStyle(this.label, this.symbol);
+  final String label;
+  final String symbol;
+}
+
 class CurrencyFormat {
   CurrencyFormat._();
 
-  static final NumberFormat _idr = NumberFormat.currency(
+  static CurrencyStyle style = CurrencyStyle.rupiah;
+
+  static NumberFormat get _idr => NumberFormat.currency(
     locale: 'id_ID',
-    symbol: 'Rp',
+    symbol: style.symbol,
     decimalDigits: 0,
   );
+
+  static void setStyle(CurrencyStyle value) => style = value;
 
   static String idr(int amount) => _idr.format(amount);
 

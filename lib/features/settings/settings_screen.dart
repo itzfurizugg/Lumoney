@@ -1,17 +1,20 @@
+import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
+import '../../data/theme_settings_provider.dart';
+import '../../core/utils/currency_format.dart';
 import '../../shared/widgets/app_bar_back_button.dart';
 import '../../shared/widgets/ledger.dart';
 import '../categories/categories_screen.dart';
 import '../wallets/wallets_screen.dart';
 import 'appearance_settings_screen.dart';
 
-class SettingsScreen extends StatelessWidget {
+class SettingsScreen extends ConsumerWidget {
   const SettingsScreen({super.key});
 
   @override
-  Widget build(BuildContext context) {
+  Widget build(BuildContext context, WidgetRef ref) {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
 
@@ -54,6 +57,24 @@ class SettingsScreen extends StatelessWidget {
                       builder: (_) => const AppearanceSettingsScreen(),
                     ),
                   ),
+                ),
+                Divider(
+                  height: 1,
+                  indent: 72,
+                  color: cs.outlineVariant.withValues(alpha: 0.45),
+                ),
+                ListTile(
+                  contentPadding: const EdgeInsets.symmetric(
+                    horizontal: 16,
+                    vertical: 6,
+                  ),
+                  leading: const _SettingsIcon(icon: Icons.payments_outlined),
+                  title: Text('Format mata uang', style: tt.titleSmall),
+                  subtitle: Text(
+                    ref.watch(themeSettingsProvider).currencyStyle.label,
+                  ),
+                  trailing: const Icon(Icons.chevron_right_rounded),
+                  onTap: () => _showCurrencyPicker(context, ref),
                 ),
                 Divider(
                   height: 1,
@@ -122,6 +143,40 @@ class SettingsScreen extends StatelessWidget {
         ],
       ),
     );
+  }
+
+  Future<void> _showCurrencyPicker(BuildContext context, WidgetRef ref) async {
+    final current = ref.read(themeSettingsProvider).currencyStyle;
+    final selected = await showModalBottomSheet<CurrencyStyle>(
+      context: context,
+      showDragHandle: true,
+      builder: (context) => SafeArea(
+        child: Column(
+          mainAxisSize: MainAxisSize.min,
+          children: [
+            const ListTile(title: Text('Format mata uang')),
+            for (final style in CurrencyStyle.values)
+              ListTile(
+                leading: Icon(
+                  style == current
+                      ? Icons.radio_button_checked_rounded
+                      : Icons.radio_button_off_rounded,
+                  color: style == current
+                      ? Theme.of(context).colorScheme.primary
+                      : Theme.of(context).colorScheme.onSurfaceVariant,
+                ),
+                title: Text(style.label),
+                subtitle: Text('${style.symbol} 1.000'),
+                onTap: () => Navigator.pop(context, style),
+              ),
+            const SizedBox(height: 8),
+          ],
+        ),
+      ),
+    );
+    if (selected != null) {
+      await ref.read(themeSettingsProvider.notifier).setCurrencyStyle(selected);
+    }
   }
 }
 
