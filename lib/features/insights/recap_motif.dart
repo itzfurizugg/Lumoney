@@ -5,12 +5,13 @@ import 'package:material_ui/material_ui.dart';
 
 import 'monthly_report.dart';
 
-class RecapMotif extends StatelessWidget {
+class RecapMotif extends StatefulWidget {
   const RecapMotif({
     super.key,
     required this.style,
     this.progress,
     this.anchorRight = 43.5,
+    this.energy = 0,
   });
 
   final RecapStyle style;
@@ -21,23 +22,79 @@ class RecapMotif extends StatelessWidget {
   final double? progress;
   final double anchorRight;
 
+  /// Extra boost from 0 to 1 while the recap card is being pressed.
+  final double energy;
+
+  @override
+  State<RecapMotif> createState() => _RecapMotifState();
+}
+
+class _RecapMotifState extends State<RecapMotif>
+    with SingleTickerProviderStateMixin {
+  late final AnimationController _controller;
+
+  @override
+  void initState() {
+    super.initState();
+    _controller = AnimationController(
+      vsync: this,
+      duration: const Duration(milliseconds: 7200),
+    );
+  }
+
+  @override
+  void didChangeDependencies() {
+    super.didChangeDependencies();
+    final reduceMotion = MediaQuery.disableAnimationsOf(context);
+    if (reduceMotion) {
+      _controller.stop();
+    } else if (!_controller.isAnimating) {
+      _controller.repeat();
+    }
+  }
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
   @override
   Widget build(BuildContext context) {
-    return IgnorePointer(
-      child: CustomPaint(
-        painter: _RecapMotifPainter(style, progress, anchorRight),
-        size: Size.infinite,
+    return RepaintBoundary(
+      child: IgnorePointer(
+        child: AnimatedBuilder(
+          animation: _controller,
+          builder: (context, _) => CustomPaint(
+            painter: _RecapMotifPainter(
+              widget.style,
+              widget.progress,
+              widget.anchorRight,
+              phase: _controller.value,
+              energy: widget.energy.clamp(0.0, 1.0),
+            ),
+            size: Size.infinite,
+          ),
+        ),
       ),
     );
   }
 }
 
 class _RecapMotifPainter extends CustomPainter {
-  _RecapMotifPainter(this.style, this.progress, this.anchorRight);
+  _RecapMotifPainter(
+    this.style,
+    this.progress,
+    this.anchorRight, {
+    required this.phase,
+    required this.energy,
+  });
 
   final RecapStyle style;
   final double? progress;
   final double anchorRight;
+  final double phase;
+  final double energy;
 
   static const _motifSize = Size(138, 84);
   static const _motifAnchor = Offset(94, 42);
@@ -82,12 +139,28 @@ class _RecapMotifPainter extends CustomPainter {
     switch (style.motif) {
       case RecapMotifKind.rings:
         _paintRings(canvas);
-      case RecapMotifKind.arcs:
-        _paintArcs(canvas);
       case RecapMotifKind.sunburst:
         _paintSunburst(canvas);
       case RecapMotifKind.chevrons:
         _paintChevrons(canvas);
+      case RecapMotifKind.arcs:
+        _paintArcs(canvas);
+      case RecapMotifKind.waves:
+        _paintWaves(canvas);
+      case RecapMotifKind.orbits:
+        _paintOrbits(canvas);
+      case RecapMotifKind.petals:
+        _paintPetals(canvas);
+      case RecapMotifKind.loops:
+        _paintLoops(canvas);
+      case RecapMotifKind.spiral:
+        _paintSpiral(canvas);
+      case RecapMotifKind.zigzags:
+        _paintZigzags(canvas);
+      case RecapMotifKind.peaks:
+        _paintPeaks(canvas);
+      case RecapMotifKind.sparkles:
+        _paintSparkles(canvas);
     }
     canvas.restore();
   }
@@ -138,8 +211,20 @@ class _RecapMotifPainter extends CustomPainter {
     ];
 
     for (var i = 0; i < paths.length; i++) {
+      final angle = phase * math.pi * 2 + i * 0.12 * math.pi * 2;
+      final ripple = math.sin(angle);
+      final lift = math.cos(angle);
       paint.color = _accent(i.isEven ? 0 : 1);
+      canvas.save();
+      canvas.translate(94, 42);
+      canvas.scale(1 + ripple * 0.012 + energy * 0.025);
+      canvas.translate(-94, -42);
+      canvas.translate(
+        ripple * (1.4 + energy * 3.0),
+        lift * (0.8 + energy * 1.6),
+      );
       canvas.drawPath(paths[i], paint);
+      canvas.restore();
     }
   }
 
@@ -153,8 +238,15 @@ class _RecapMotifPainter extends CustomPainter {
       final path = Path()
         ..moveTo(startX, -9)
         ..cubicTo(startX + 56, 25, startX + 53.3333, 59.6667, startX - 8, 95);
+      final angle = phase * math.pi * 2 + i * 0.09 * math.pi * 2;
       paint.color = _accent(i == 1 || i == 4 ? 1 : 0);
+      canvas.save();
+      canvas.translate(
+        math.sin(angle) * (2.4 + energy * 4.0),
+        math.cos(angle) * (1.0 + energy * 1.8),
+      );
       canvas.drawPath(path, paint);
+      canvas.restore();
     }
   }
 
@@ -174,6 +266,12 @@ class _RecapMotifPainter extends CustomPainter {
       (Offset(12.6558, 8.8923), Offset(25.6558, -13.6244)),
       (Offset(40.1077, -27.3442), Offset(62.6244, -40.3442)),
     ];
+    final wave = math.sin(phase * math.pi * 2);
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(wave * (0.045 + energy * 0.06));
+    canvas.scale(1 + wave * 0.02 + energy * 0.05);
+    canvas.translate(-center.dx, -center.dy);
     final paint = Paint()..style = PaintingStyle.fill;
     for (var i = 0; i < rays.length; i++) {
       final (a, b) = rays[i];
@@ -185,6 +283,7 @@ class _RecapMotifPainter extends CustomPainter {
       paint.color = _accent(i.isEven ? 0 : 1);
       canvas.drawPath(path, paint);
     }
+    canvas.restore();
   }
 
   void _paintChevrons(Canvas canvas) {
@@ -199,8 +298,290 @@ class _RecapMotifPainter extends CustomPainter {
         ..moveTo(x, 1)
         ..lineTo(x + 35, 42)
         ..lineTo(x, 83);
+      final angle = phase * math.pi * 2 + i * 0.1 * math.pi * 2;
       paint.color = _accent(i == 1 || i == 4 ? 1 : 0);
+      canvas.save();
+      canvas.translate(
+        math.sin(angle) * (2.2 + energy * 3.6),
+        math.cos(angle) * (1.0 + energy * 1.8),
+      );
       canvas.drawPath(path, paint);
+      canvas.restore();
+    }
+  }
+
+  void _paintWaves(Canvas canvas) {
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 7.5
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final t = phase * math.pi * 2;
+    for (var row = 0; row < 4; row++) {
+      final baseY = 12.0 + row * 20.0;
+      final angle = t + row * 0.75;
+      final amplitude = 6.5 + energy * 2.2;
+      final startX = 13.0 + row * 2.5 + (row.isOdd ? 4.0 : 0.0);
+      final path = Path();
+      for (var x = startX; x <= 156; x += 4) {
+        final y = baseY + math.sin(x / 18 + angle) * amplitude;
+        if (x == startX) {
+          path.moveTo(x, y);
+        } else {
+          path.lineTo(x, y);
+        }
+      }
+      paint.color = _accent(row.isEven ? 0 : 1);
+      canvas.save();
+      canvas.translate(math.cos(angle) * (1.2 + energy * 2.2), 0);
+      canvas.drawPath(path, paint);
+      canvas.restore();
+    }
+  }
+
+  void _paintOrbits(Canvas canvas) {
+    const center = Offset(94, 42);
+    final t = phase * math.pi * 2;
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 7
+      ..strokeCap = StrokeCap.round;
+    final fill = Paint()..style = PaintingStyle.fill;
+    const orbits = <(double, double, double)>[
+      (124, 60, -0.35),
+      (88, 42, 0.25),
+      (52, 24, -0.15),
+    ];
+    for (var i = 0; i < orbits.length; i++) {
+      final (w, h, tilt) = orbits[i];
+      final pulse = 1 + math.sin(t + i * 0.9) * (0.025 + energy * 0.03);
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      canvas.rotate(tilt + math.sin(t + i * 0.6) * 0.03);
+      canvas.scale(pulse);
+      stroke.color = _accent(i.isEven ? 0 : 1);
+      canvas.drawOval(
+        Rect.fromCenter(center: Offset.zero, width: w, height: h),
+        stroke,
+      );
+      final angle = t * (i.isEven ? 1 : -1) + i * 1.3;
+      fill.color = _accent(i.isEven ? 1 : 0);
+      canvas.drawCircle(
+        Offset(math.cos(angle) * w / 2, math.sin(angle) * h / 2),
+        5.5 + energy * 2,
+        fill,
+      );
+      canvas.restore();
+    }
+  }
+
+  void _paintPetals(Canvas canvas) {
+    const center = Offset(94, 42);
+    final t = phase * math.pi * 2;
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 7
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    for (var i = 0; i < 6; i++) {
+      final angle = i / 6 * math.pi * 2 + t * 0.05;
+      final pulse = 1 + math.sin(t + i * 0.78) * (0.04 + energy * 0.04);
+      stroke.color = _accent(i.isEven ? 0 : 1);
+      canvas.save();
+      canvas.rotate(angle);
+      canvas.translate(0, -(22 + energy * 3));
+      canvas.scale(pulse, 1 + energy * 0.1);
+      final petal = Path()
+        ..moveTo(0, 17)
+        ..cubicTo(11, 9, 11, -10, 0, -17)
+        ..cubicTo(-11, -10, -11, 9, 0, 17)
+        ..close();
+      canvas.drawPath(petal, stroke);
+      canvas.restore();
+    }
+    stroke
+      ..color = _accent(1)
+      ..strokeWidth = 6.5;
+    canvas.drawCircle(Offset.zero, 8 + energy * 1.5, stroke);
+    canvas.restore();
+  }
+
+  void _paintLoops(Canvas canvas) {
+    final t = phase * math.pi * 2;
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 8
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round
+      ..color = _accent(0);
+    const startX = 12.0;
+    const midY = 42.0;
+    const advance = 8.2;
+    final radius = 20.0 + energy * 4.0 + math.sin(t) * 1.2;
+    const maxAngle = math.pi * 6;
+    final path = Path();
+    var first = true;
+    for (var angle = 0.0; angle <= maxAngle; angle += 0.14) {
+      final x = startX + advance * angle + radius * math.cos(angle);
+      final y = midY + radius * math.sin(angle);
+      if (first) {
+        path.moveTo(x, y);
+        first = false;
+      } else {
+        path.lineTo(x, y);
+      }
+    }
+    canvas.save();
+    canvas.translate(0, math.cos(t) * (1.2 + energy * 1.5));
+    canvas.drawPath(path, stroke);
+    canvas.restore();
+  }
+
+  void _paintSpiral(Canvas canvas) {
+    final t = phase * math.pi * 2;
+    const center = Offset(94, 42);
+    const turns = 2.5;
+    final maxAngle = turns * math.pi * 2;
+    final maxRadius = 47.0 + energy * 5.0;
+    const minRadius = 7.0;
+    const segments = 5;
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 8
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    canvas.save();
+    canvas.translate(center.dx, center.dy);
+    canvas.rotate(math.sin(t) * 0.12 + energy * 0.15);
+    final scale = 1 + math.sin(t + 0.8) * 0.035 + energy * 0.08;
+    canvas.scale(scale);
+    for (var segment = 0; segment < segments; segment++) {
+      final a0 = segment / segments * maxAngle;
+      final a1 = (segment + 1) / segments * maxAngle;
+      final path = Path();
+      for (var i = 0; i <= 18; i++) {
+        final angle = a0 + (a1 - a0) * i / 18;
+        final fraction = angle / maxAngle;
+        final radius = minRadius + (maxRadius - minRadius) * fraction;
+        final x = math.cos(angle) * radius;
+        final y = math.sin(angle) * radius * 0.78;
+        if (i == 0) {
+          path.moveTo(x, y);
+        } else {
+          path.lineTo(x, y);
+        }
+      }
+      stroke.color = _accent(segment.isEven ? 0 : 1);
+      canvas.drawPath(path, stroke);
+    }
+    canvas.restore();
+  }
+
+  void _paintZigzags(Canvas canvas) {
+    final paint = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 8
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final t = phase * math.pi * 2;
+    const halfPeriod = 22.0;
+    for (var row = 0; row < 3; row++) {
+      final baseY = 14.0 + row * 28.0;
+      final amplitude = 8.0 + energy * 2.0;
+      final startX = 18.0 + row * 4.0;
+      final direction = row.isEven ? 1.0 : -1.0;
+      final path = Path();
+      for (var point = 0; point <= 6; point++) {
+        final x = startX + point * halfPeriod;
+        final y = baseY + (point.isEven ? -amplitude : amplitude);
+        if (point == 0) {
+          path.moveTo(x, y);
+        } else {
+          path.lineTo(x, y);
+        }
+      }
+      paint.color = _accent(row.isEven ? 0 : 1);
+      canvas.save();
+      canvas.translate(
+        math.sin(t + row * 0.7) * (3.0 + energy * 3.0) * direction,
+        math.cos(t + row * 0.7) * (1.2 + energy * 1.5),
+      );
+      canvas.drawPath(path, paint);
+      canvas.restore();
+    }
+  }
+
+  void _paintPeaks(Canvas canvas) {
+    final t = phase * math.pi * 2;
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 8.5
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    final back = Path()
+      ..moveTo(20, 66)
+      ..lineTo(43, 38)
+      ..lineTo(60, 56)
+      ..lineTo(82, 30)
+      ..lineTo(104, 58)
+      ..lineTo(122, 42)
+      ..lineTo(150, 68);
+    final front = Path()
+      ..moveTo(12, 76)
+      ..lineTo(38, 20)
+      ..lineTo(58, 52)
+      ..lineTo(86, 12)
+      ..lineTo(112, 58)
+      ..lineTo(130, 36)
+      ..lineTo(158, 76);
+    canvas.save();
+    canvas.translate(0, math.cos(t) * (1.0 + energy * 1.2));
+    stroke.color = _accent(1);
+    canvas.drawPath(back, stroke);
+    stroke.color = _accent(0);
+    canvas.drawPath(front, stroke);
+    canvas.restore();
+  }
+
+  void _paintSparkles(Canvas canvas) {
+    final t = phase * math.pi * 2;
+    final stroke = Paint()
+      ..style = PaintingStyle.stroke
+      ..strokeWidth = 7
+      ..strokeCap = StrokeCap.round
+      ..strokeJoin = StrokeJoin.round;
+    const sparkles = <(Offset, double, double, double)>[
+      (Offset(66, 36), 28, 12, 0.0),
+      (Offset(122, 25), 17, 7, 1.6),
+      (Offset(118, 68), 12, 5, 3.4),
+      (Offset(38, 67), 10, 4, 4.8),
+    ];
+    for (var i = 0; i < sparkles.length; i++) {
+      final (center, outer, inner, offset) = sparkles[i];
+      final wave = math.sin(t + offset);
+      final scale = 0.92 + wave * 0.08 + energy * 0.15;
+      final path = Path();
+      for (var point = 0; point < 8; point++) {
+        final angle = point * math.pi / 4 - math.pi / 2;
+        final radius = point.isEven ? outer : inner;
+        final x = math.cos(angle) * radius;
+        final y = math.sin(angle) * radius;
+        if (point == 0) {
+          path.moveTo(x, y);
+        } else {
+          path.lineTo(x, y);
+        }
+      }
+      path.close();
+      stroke.color = _accent(i.isEven ? 0 : 1);
+      canvas.save();
+      canvas.translate(center.dx, center.dy);
+      canvas.rotate(wave * 0.12 + energy * 0.2);
+      canvas.scale(scale);
+      canvas.drawPath(path, stroke);
+      canvas.restore();
     }
   }
 
@@ -208,6 +589,8 @@ class _RecapMotifPainter extends CustomPainter {
   bool shouldRepaint(covariant _RecapMotifPainter oldDelegate) {
     return oldDelegate.style != style ||
         oldDelegate.progress != progress ||
-        oldDelegate.anchorRight != anchorRight;
+        oldDelegate.anchorRight != anchorRight ||
+        oldDelegate.phase != phase ||
+        oldDelegate.energy != energy;
   }
 }

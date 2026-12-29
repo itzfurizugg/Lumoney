@@ -269,11 +269,62 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     );
   }
 
+  Widget _colorChoiceChip({
+    required ColorScheme cs,
+    required String icon,
+    required String label,
+    required int colorValue,
+    required bool selected,
+    required VoidCallback onTap,
+  }) {
+    final isDark = Theme.of(context).brightness == Brightness.dark;
+    final accent = _readableAccent(Color(colorValue), isDark);
+    final foreground =
+        ThemeData.estimateBrightnessForColor(accent) == Brightness.dark
+        ? Colors.white
+        : const Color(0xFF171717);
+    return ChoiceChip(
+      showCheckmark: false,
+      avatar: Icon(
+        AppIcons.resolve(icon),
+        size: 16,
+        color: selected ? foreground : accent,
+      ),
+      label: Text(label),
+      labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+        color: selected ? foreground : cs.onSurface,
+        fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+      ),
+      selected: selected,
+      selectedColor: accent,
+      backgroundColor: accent.withValues(alpha: isDark ? 0.16 : 0.09),
+      surfaceTintColor: Colors.transparent,
+      side: BorderSide(
+        color: selected
+            ? accent
+            : accent.withValues(alpha: isDark ? 0.55 : 0.38),
+        width: selected ? 1.5 : 1,
+      ),
+      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
+      onSelected: (_) => onTap(),
+    );
+  }
+
+  Color _readableAccent(Color accent, bool isDark) {
+    if (!isDark) return accent;
+    final hsl = HSLColor.fromColor(accent);
+    if (hsl.lightness >= 0.62) return accent;
+    return hsl
+        .withLightness(0.66)
+        .withSaturation(hsl.saturation.clamp(0.35, 1.0))
+        .toColor();
+  }
+
   Widget _buildWalletCategoryPage(
     TextTheme tt,
     ColorScheme cs,
-    List wallets,
-    List filteredCategories,
+    List<Wallet> wallets,
+    List<Category> filteredCategories,
   ) {
     return Column(
       mainAxisSize: MainAxisSize.min,
@@ -289,11 +340,13 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           runSpacing: 8,
           children: [
             for (final w in wallets)
-              ChoiceChip(
-                avatar: Icon(AppIcons.resolve(w.icon), size: 16),
-                label: Text(w.name),
+              _colorChoiceChip(
+                cs: cs,
+                icon: w.icon,
+                label: w.name,
+                colorValue: w.color,
                 selected: _walletId == w.id,
-                onSelected: (_) => setState(() {
+                onTap: () => setState(() {
                   _walletId = w.id;
                   if (_toWalletId == w.id) _toWalletId = null;
                 }),
@@ -309,11 +362,13 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             runSpacing: 8,
             children: [
               for (final w in wallets.where((w) => w.id != _walletId))
-                ChoiceChip(
-                  avatar: Icon(AppIcons.resolve(w.icon), size: 16),
-                  label: Text(w.name),
+                _colorChoiceChip(
+                  cs: cs,
+                  icon: w.icon,
+                  label: w.name,
+                  colorValue: w.color,
                   selected: _toWalletId == w.id,
-                  onSelected: (_) => setState(() => _toWalletId = w.id),
+                  onTap: () => setState(() => _toWalletId = w.id),
                 ),
             ],
           ),
@@ -325,11 +380,13 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
             runSpacing: 8,
             children: [
               for (final c in filteredCategories)
-                ChoiceChip(
-                  avatar: Icon(AppIcons.resolve(c.icon), size: 16),
-                  label: Text(c.name),
+                _colorChoiceChip(
+                  cs: cs,
+                  icon: c.icon,
+                  label: c.name,
+                  colorValue: c.color,
                   selected: _categoryId == c.id,
-                  onSelected: (_) => setState(() => _categoryId = c.id),
+                  onTap: () => setState(() => _categoryId = c.id),
                 ),
             ],
           ),

@@ -2,7 +2,20 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../data/database/app_database.dart';
 
-enum RecapMotifKind { rings, arcs, sunburst, chevrons }
+enum RecapMotifKind {
+  rings,
+  sunburst,
+  chevrons,
+  arcs,
+  waves,
+  orbits,
+  petals,
+  loops,
+  spiral,
+  zigzags,
+  peaks,
+  sparkles,
+}
 
 const String recapMonthFontFamily = 'FugazOne';
 const String recapDisplayFontFamily = 'FunnelDisplay';
@@ -24,7 +37,7 @@ class RecapStyle {
   final List<Color> accents;
   final RecapMotifKind motif;
 
-  static const _lime = RecapStyle(
+  static const _january = RecapStyle(
     background: Color(0xFFD7F83F),
     foreground: Color(0xFF222047),
     badgeBackground: Color(0xFF222047),
@@ -33,16 +46,7 @@ class RecapStyle {
     motif: RecapMotifKind.rings,
   );
 
-  static const _purple = RecapStyle(
-    background: Color(0xFF3C20A1),
-    foreground: Color(0xFFFFDCF4),
-    badgeBackground: Color(0xFFFFDCF4),
-    badgeForeground: Color(0xFF3C20A1),
-    accents: [Color(0xFFFF8FCB), Color(0xFFFFBD6B)],
-    motif: RecapMotifKind.arcs,
-  );
-
-  static const _pink = RecapStyle(
+  static const _february = RecapStyle(
     background: Color(0xFFFF95CA),
     foreground: Color(0xFF391870),
     badgeBackground: Color(0xFF391870),
@@ -51,7 +55,7 @@ class RecapStyle {
     motif: RecapMotifKind.sunburst,
   );
 
-  static const _orange = RecapStyle(
+  static const _march = RecapStyle(
     background: Color(0xFFFFAE61),
     foreground: Color(0xFF392052),
     badgeBackground: Color(0xFF392052),
@@ -60,24 +64,103 @@ class RecapStyle {
     motif: RecapMotifKind.chevrons,
   );
 
+  static const _april = RecapStyle(
+    background: Color(0xFF3C20A1),
+    foreground: Color(0xFFFFDCF4),
+    badgeBackground: Color(0xFFFFDCF4),
+    badgeForeground: Color(0xFF3C20A1),
+    accents: [Color(0xFFFF8FCB), Color(0xFFFFBD6B)],
+    motif: RecapMotifKind.arcs,
+  );
+
+  static const _may = RecapStyle(
+    background: Color(0xFF5EEAD4),
+    foreground: Color(0xFF073B3A),
+    badgeBackground: Color(0xFF073B3A),
+    badgeForeground: Color(0xFF5EEAD4),
+    accents: [Color(0xFFFF7A59), Color(0xFFFFF1C1)],
+    motif: RecapMotifKind.waves,
+  );
+
+  static const _june = RecapStyle(
+    background: Color(0xFF6EC6FF),
+    foreground: Color(0xFF0A2540),
+    badgeBackground: Color(0xFF0A2540),
+    badgeForeground: Color(0xFF6EC6FF),
+    accents: [Color(0xFFFF5D8F), Color(0xFFFFF1A8)],
+    motif: RecapMotifKind.orbits,
+  );
+
+  static const _july = RecapStyle(
+    background: Color(0xFFFF7A70),
+    foreground: Color(0xFF43112B),
+    badgeBackground: Color(0xFF43112B),
+    badgeForeground: Color(0xFFFFB7B0),
+    accents: [Color(0xFFFFE38A), Color(0xFF5DE2D6)],
+    motif: RecapMotifKind.petals,
+  );
+
+  static const _august = RecapStyle(
+    background: Color(0xFFA7F3D0),
+    foreground: Color(0xFF0D3B2E),
+    badgeBackground: Color(0xFF0D3B2E),
+    badgeForeground: Color(0xFFA7F3D0),
+    accents: [Color(0xFFF472B6), Color(0xFFFFFDF5)],
+    motif: RecapMotifKind.loops,
+  );
+
+  static const _september = RecapStyle(
+    background: Color(0xFFFFD166),
+    foreground: Color(0xFF3A2400),
+    badgeBackground: Color(0xFF3A2400),
+    badgeForeground: Color(0xFFFFD166),
+    accents: [Color(0xFFEF476F), Color(0xFFFFFAF0)],
+    motif: RecapMotifKind.spiral,
+  );
+
+  static const _october = RecapStyle(
+    background: Color(0xFF2B1B4D),
+    foreground: Color(0xFFF5E9FF),
+    badgeBackground: Color(0xFFF6E7FF),
+    badgeForeground: Color(0xFF2B1B4D),
+    accents: [Color(0xFFFF8A5B), Color(0xFF7CF5E0)],
+    motif: RecapMotifKind.zigzags,
+  );
+
+  static const _november = RecapStyle(
+    background: Color(0xFFC9184A),
+    foreground: Color(0xFFFFE5EC),
+    badgeBackground: Color(0xFFFFE5EC),
+    badgeForeground: Color(0xFFC9184A),
+    accents: [Color(0xFFFFC857), Color(0xFFFF9EBB)],
+    motif: RecapMotifKind.peaks,
+  );
+
+  static const _december = RecapStyle(
+    background: Color(0xFF14532D),
+    foreground: Color(0xFFEFFFF3),
+    badgeBackground: Color(0xFFEFFFF3),
+    badgeForeground: Color(0xFF14532D),
+    accents: [Color(0xFFFF595E), Color(0xFFFFD447)],
+    motif: RecapMotifKind.sparkles,
+  );
+
   static RecapStyle forMonth(int month) {
-    switch (month) {
-      case 1:
-        return _lime;
-      case 10:
-        return _orange;
-      case 11:
-        return _pink;
-      case 12:
-        return _purple;
-      default:
-        return switch (month % 4) {
-          0 => _purple,
-          1 => _lime,
-          2 => _pink,
-          _ => _orange,
-        };
-    }
+    return switch (month) {
+      1 => _january,
+      2 => _february,
+      3 => _march,
+      4 => _april,
+      5 => _may,
+      6 => _june,
+      7 => _july,
+      8 => _august,
+      9 => _september,
+      10 => _october,
+      11 => _november,
+      12 => _december,
+      _ => _january,
+    };
   }
 }
 
