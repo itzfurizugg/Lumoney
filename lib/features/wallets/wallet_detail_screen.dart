@@ -12,6 +12,7 @@ import '../../shared/widgets/app_bar_back_button.dart';
 import '../../shared/widgets/app_fade_in.dart';
 import '../../shared/widgets/expressive_press.dart';
 import '../../shared/widgets/ledger.dart';
+import '../../shared/widgets/spending_ring.dart';
 import '../transactions/transaction_form_screen.dart';
 import 'wallet_form_screen.dart';
 
@@ -192,7 +193,13 @@ class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
           children: [
-            _WalletHeaderCard(wallet: wallet, balance: balance),
+            _WalletSpendingHero(
+              wallet: wallet,
+              balance: balance,
+              outflow: outflow,
+              transactions: walletTx,
+              categories: categories,
+            ),
             const SizedBox(height: 20),
             _RangeSwitch(
               selected: _range,
@@ -238,73 +245,77 @@ class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen> {
   }
 }
 
-class _WalletHeaderCard extends StatelessWidget {
-  const _WalletHeaderCard({required this.wallet, required this.balance});
-
+class _WalletSpendingHero extends StatelessWidget {
+  const _WalletSpendingHero({
+    required this.wallet,
+    required this.balance,
+    required this.outflow,
+    required this.transactions,
+    required this.categories,
+  });
   final Wallet wallet;
   final int balance;
+  final int outflow;
+  final List<Transaction> transactions;
+  final List<Category> categories;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final tt = Theme.of(context).textTheme;
-    final color = Color(wallet.color);
-    final onColor =
-        ThemeData.estimateBrightnessForColor(color) == Brightness.dark
-        ? Colors.white
-        : const Color(0xFF171717);
+    final totals = <String, int>{};
+    for (final tx in transactions.where((tx) => tx.type == 'expense')) {
+      final categoryId = tx.categoryId;
+      if (categoryId == null) continue;
+      totals[categoryId] = (totals[categoryId] ?? 0) + tx.amount;
+    }
+    final ranked = totals.entries.toList()
+      ..sort((a, b) => b.value.compareTo(a.value));
+    final palette = [
+      cs.primary,
+      cs.tertiary,
+      cs.secondary,
+      AppColors.income,
+      AppColors.expense,
+    ];
+    final segments = <SpendingRingSegment>[];
+    for (var i = 0; i < ranked.length && i < palette.length; i++) {
+      segments.add(SpendingRingSegment(ranked[i].value.toDouble(), palette[i]));
+    }
     return Material(
-      color: cs.inverseSurface,
-      clipBehavior: Clip.antiAlias,
+      color: cs.surface,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppShapes.largeIncreased),
+        borderRadius: BorderRadius.circular(AppShapes.extraLarge),
       ),
       child: Padding(
-        padding: const EdgeInsets.fromLTRB(20, 18, 20, 18),
-        child: Row(
+        padding: const EdgeInsets.fromLTRB(12, 16, 12, 14),
+        child: Column(
           children: [
-            Container(
-              width: 52,
-              height: 52,
-              decoration: BoxDecoration(
-                color: color.withValues(alpha: 0.92),
-                borderRadius: BorderRadius.circular(AppShapes.large),
-              ),
-              child: Icon(
-                AppIcons.resolve(wallet.icon),
-                color: onColor,
-                size: 24,
-              ),
-            ),
-            const SizedBox(width: 14),
-            Expanded(
+            SpendingRing(
+              segments: segments.isEmpty
+                  ? [SpendingRingSegment(1, cs.primary)]
+                  : segments,
               child: Column(
-                crossAxisAlignment: CrossAxisAlignment.start,
+                mainAxisSize: MainAxisSize.min,
                 children: [
                   Text(
-                    wallet.name,
-                    style: tt.titleMedium?.copyWith(color: cs.onInverseSurface),
-                  ),
-                  const SizedBox(height: 2),
-                  Text(
                     'Saldo saat ini',
-                    style: tt.bodySmall?.copyWith(
-                      color: cs.onInverseSurface.withValues(alpha: 0.72),
-                    ),
+                    style: Theme.of(context).textTheme.labelMedium
+                        ?.copyWith(color: cs.onSurfaceVariant),
                   ),
                   const SizedBox(height: 4),
-                  FittedBox(
-                    fit: BoxFit.scaleDown,
-                    alignment: Alignment.centerLeft,
-                    child: Text(
-                      CurrencyFormat.idr(balance),
-                      style: tt.titleLarge?.copyWith(
-                        color: cs.onInverseSurface,
-                      ),
-                    ),
+                  Text(
+                    CurrencyFormat.idr(balance),
+                    style: Theme.of(context).textTheme.headlineSmall
+                        ?.copyWith(fontWeight: FontWeight.w600),
                   ),
                 ],
               ),
+            ),
+            const SizedBox(height: 12),
+            Text(
+              'Pengeluaran ${CurrencyFormat.idr(outflow)}',
+              style: Theme.of(context).textTheme.labelLarge
+                  ?.copyWith(color: cs.onSurfaceVariant),
             ),
           ],
         ),

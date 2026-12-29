@@ -6,6 +6,7 @@ import 'package:material_ui/material_ui.dart';
 import '../../app/theme.dart';
 import '../../core/utils/currency_format.dart';
 import '../../shared/widgets/top_stretch_rect_tween.dart';
+import '../../shared/widgets/spending_ring.dart';
 import 'monthly_report.dart';
 import 'recap_hero.dart';
 
@@ -262,6 +263,47 @@ class _RecapBody extends StatelessWidget {
               ),
             )
           else ...[
+            Center(
+              child: SpendingRing(
+                segments: report.topCategories
+                    .take(5)
+                    .toList()
+                    .asMap()
+                    .entries
+                    .map((entry) {
+                      const palette = [
+                        AppColors.primary,
+                        AppColors.tertiary,
+                        AppColors.secondary,
+                        AppColors.income,
+                        AppColors.expense,
+                      ];
+                      return SpendingRingSegment(
+                        entry.value.amount.toDouble(),
+                        palette[entry.key],
+                      );
+                    })
+                    .toList(),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Text(
+                      'Total spending',
+                      style: tt.labelMedium?.copyWith(color: muted),
+                    ),
+                    const SizedBox(height: 4),
+                    Text(
+                      CurrencyFormat.idr(report.expense),
+                      style: tt.headlineSmall?.copyWith(
+                        color: fg,
+                        fontWeight: FontWeight.w600,
+                      ),
+                    ),
+                  ],
+                ),
+              ),
+            ),
+            const SizedBox(height: 20),
             Row(
               children: [
                 Expanded(

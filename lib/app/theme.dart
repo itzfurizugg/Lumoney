@@ -3,21 +3,21 @@ import 'package:material_ui/material_ui.dart';
 class AppColors {
   AppColors._();
 
-  static const Color seed = Color(0xFF006A60);
-  static const Color primary = Color(0xFF006A60);
-  static const Color onPrimary = Colors.white;
-  static const Color primaryContainer = Color(0xFF74F8E5);
-  static const Color secondary = Color(0xFF4A635F);
-  static const Color tertiary = Color(0xFF456179);
-  static const Color surface = Color(0xFFF4FBF8);
-  static const Color surfaceContainer = Color(0xFFE9EFEC);
-  static const Color surfaceContainerHigh = Color(0xFFE3EAE7);
-  static const Color onSurface = Color(0xFF161D1C);
-  static const Color onSurfaceVariant = Color(0xFF3F4947);
-  static const Color outline = Color(0xFF6F7977);
-  static const Color income = Color(0xFF1B6B3A);
-  static const Color expense = Color(0xFFBA1A1A);
-  static const Color transfer = Color(0xFF006A60);
+  static const Color seed = Color(0xFF806CFF);
+  static const Color primary = Color(0xFF806CFF);
+  static const Color onPrimary = Color(0xFF17113D);
+  static const Color primaryContainer = Color(0xFFD7D0FF);
+  static const Color secondary = Color(0xFF1DE5B4);
+  static const Color tertiary = Color(0xFF2B235C);
+  static const Color surface = Color(0xFFEEF1FF);
+  static const Color surfaceContainer = Color(0xFFE5E8F7);
+  static const Color surfaceContainerHigh = Color(0xFFDDE1F2);
+  static const Color onSurface = Color(0xFF17152A);
+  static const Color onSurfaceVariant = Color(0xFF4B4960);
+  static const Color outline = Color(0xFF77758D);
+  static const Color income = Color(0xFF087F68);
+  static const Color expense = Color(0xFFBA1A45);
+  static const Color transfer = Color(0xFF6654D9);
 
   static const Color textPrimary = onSurface;
   static const Color textSecondary = onSurfaceVariant;

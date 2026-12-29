@@ -34,8 +34,6 @@ class LedgerSectionTitle extends StatelessWidget {
     final tt = Theme.of(context).textTheme;
     return Row(
       children: [
-        const LedgerTick(),
-        const SizedBox(width: 10),
         Expanded(child: Text(title, style: tt.titleMedium)),
         ?trailing,
       ],

@@ -99,7 +99,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
               padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
               children: [
                 const Padding(
-                  padding: EdgeInsets.only(bottom: 16),
+                  padding: EdgeInsets.only(bottom: 4),
                   child: _InsightsIntro(),
                 ),
                 for (final yearEntry in grouped.entries) ...[
@@ -111,7 +111,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
                     Padding(
                       padding: const EdgeInsets.only(bottom: 10),
                       child: SizedBox(
-                        height: 84,
+                        height: 90,
                         child: RecapHero(
                           report: report,
                           progress: 0,
@@ -138,27 +138,12 @@ class _InsightsIntro extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
-    final tt = Theme.of(context).textTheme;
     return Material(
       color: cs.surfaceContainerLow,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
         borderRadius: BorderRadius.circular(AppShapes.largeIncreased),
         side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.45)),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.all(20),
-        child: Column(
-          crossAxisAlignment: CrossAxisAlignment.start,
-          children: [
-            const LedgerSectionTitle('Rekap bulanan'),
-            const SizedBox(height: 8),
-            Text(
-              'Pantau pemasukan, pengeluaran, dan kebiasaan tiap bulan.',
-              style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
-            ),
-          ],
-        ),
       ),
     );
   }

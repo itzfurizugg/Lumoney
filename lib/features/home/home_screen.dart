@@ -468,8 +468,6 @@ class _BalanceHero extends StatelessWidget {
     final isDark = Theme.of(context).brightness == Brightness.dark;
     final background = isDark ? cs.primaryContainer : cs.inverseSurface;
     final foreground = isDark ? cs.onPrimaryContainer : cs.onInverseSurface;
-    final tickColor = isDark ? cs.primary : cs.primaryContainer;
-
     return Material(
       color: background,
       clipBehavior: Clip.antiAlias,
@@ -483,36 +481,21 @@ class _BalanceHero extends StatelessWidget {
           children: [
             Row(
               children: [
-                LedgerTick(height: 16, color: tickColor),
-                const SizedBox(width: 10),
                 Text(
-                  'Saldo',
+                  'Uang anda',
                   style: tt.labelLarge?.copyWith(
                     color: foreground.withValues(alpha: 0.78),
                   ),
                 ),
               ],
             ),
-            const SizedBox(height: 12),
+            const SizedBox(height: 8),
             FittedBox(
               fit: BoxFit.scaleDown,
               alignment: Alignment.centerLeft,
               child: Text(
                 CurrencyFormat.idr(total),
                 style: tt.headlineLarge?.copyWith(color: foreground),
-              ),
-            ),
-            const SizedBox(height: 16),
-            Divider(
-              height: 1,
-              thickness: 1,
-              color: foreground.withValues(alpha: 0.16),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Total seluruh dompet',
-              style: tt.bodySmall?.copyWith(
-                color: foreground.withValues(alpha: 0.68),
               ),
             ),
           ],
