@@ -463,11 +463,9 @@ class _BalanceHero extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final background = isDark ? cs.primaryContainer : cs.inverseSurface;
-    final foreground = isDark ? cs.onPrimaryContainer : cs.onInverseSurface;
+    final background = AppColors.deepIndigo;
+    final foreground = AppColors.iceWhite;
     return Material(
       color: background,
       clipBehavior: Clip.antiAlias,

@@ -15,8 +15,6 @@ import '../features/wallets/wallets_screen.dart';
 import '../shared/widgets/expressive_press.dart';
 import 'theme.dart';
 
-const _navSurface = Color(0xFF1C1C1E);
-
 class LumoneyApp extends ConsumerWidget {
   const LumoneyApp({super.key});
 
@@ -25,18 +23,12 @@ class LumoneyApp extends ConsumerWidget {
     final settings = ref.watch(themeSettingsProvider);
     return DynamicColorBuilder(
       builder: (lightDynamic, darkDynamic) {
-        final useDynamic = settings.colorMode == AppColorMode.system;
-        final lightScheme = useDynamic && lightDynamic != null
-            ? AppTheme.expressiveScheme(lightDynamic.primary, Brightness.light)
-            : null;
-        final darkScheme = useDynamic && darkDynamic != null
-            ? AppTheme.expressiveScheme(darkDynamic.primary, Brightness.dark)
-            : null;
+        // Brand palette stays fixed; dynamic system colors cannot override it.
         return MaterialApp(
           title: 'Lumoney',
           debugShowCheckedModeBanner: false,
-          theme: AppTheme.light(colorScheme: lightScheme),
-          darkTheme: AppTheme.dark(colorScheme: darkScheme),
+          theme: AppTheme.light(),
+          darkTheme: AppTheme.dark(),
           themeMode: settings.themeMode,
           themeAnimationDuration: const Duration(milliseconds: 300),
           themeAnimationCurve: AppMotion.emphasized,
@@ -160,6 +152,8 @@ class _FloatingNavBar extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final isDark = Theme.of(context).brightness == Brightness.dark;
     return SizedBox(
       height: 64,
       child: DecoratedBox(
@@ -167,20 +161,18 @@ class _FloatingNavBar extends StatelessWidget {
           borderRadius: BorderRadius.circular(32),
           boxShadow: [
             BoxShadow(
-              color: Colors.black.withValues(alpha: 0.18),
+              color: cs.shadow.withValues(alpha: isDark ? 0.24 : 0.12),
               blurRadius: 16,
               offset: const Offset(0, 6),
             ),
           ],
         ),
         child: Material(
-          color: _navSurface,
+          color: isDark ? AppColors.deepIndigo : Colors.white,
           surfaceTintColor: Colors.transparent,
           elevation: 0,
           clipBehavior: Clip.antiAlias,
-          shape: StadiumBorder(
-            side: BorderSide(color: Colors.white.withValues(alpha: 0.08)),
-          ),
+          shape: StadiumBorder(side: BorderSide(color: cs.outlineVariant)),
           child: SizedBox(
             height: 64,
             child: Row(
@@ -249,8 +241,8 @@ class _NavItem extends StatelessWidget {
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    final accent = cs.primaryFixed;
-    final color = selected ? accent : Colors.white.withValues(alpha: 0.72);
+    final accent = cs.secondary;
+    final color = selected ? accent : cs.onSurfaceVariant;
     return Semantics(
       selected: selected,
       button: true,

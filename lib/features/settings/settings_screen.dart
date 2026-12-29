@@ -192,10 +192,16 @@ class _SettingsIcon extends StatelessWidget {
       width: 40,
       height: 40,
       decoration: BoxDecoration(
-        color: cs.secondaryContainer,
+        color: cs.surfaceContainer,
         borderRadius: BorderRadius.circular(AppShapes.medium),
       ),
-      child: Icon(icon, color: cs.onSecondaryContainer, size: 21),
+      child: Icon(
+        icon,
+        color: Theme.of(context).brightness == Brightness.dark
+            ? cs.secondary
+            : cs.primary,
+        size: 21,
+      ),
     );
   }
 }

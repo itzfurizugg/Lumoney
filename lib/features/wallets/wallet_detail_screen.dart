@@ -12,9 +12,9 @@ import '../../shared/widgets/app_bar_back_button.dart';
 import '../../shared/widgets/app_fade_in.dart';
 import '../../shared/widgets/expressive_press.dart';
 import '../../shared/widgets/ledger.dart';
-import '../../shared/widgets/spending_ring.dart';
 import '../transactions/transaction_form_screen.dart';
 import 'wallet_form_screen.dart';
+import 'wallet_hero.dart';
 
 enum _WalletRange { all, month, day }
 
@@ -22,6 +22,13 @@ class WalletDetailScreen extends ConsumerStatefulWidget {
   const WalletDetailScreen({super.key, required this.walletId});
 
   final String walletId;
+
+  static Route<void> route(String walletId) => PageRouteBuilder<void>(
+    transitionDuration: AppMotion.long,
+    reverseTransitionDuration: AppMotion.medium,
+    pageBuilder: (_, _, _) => WalletDetailScreen(walletId: walletId),
+    transitionsBuilder: (_, _, _, child) => child,
+  );
 
   @override
   ConsumerState<WalletDetailScreen> createState() => _WalletDetailScreenState();
@@ -193,13 +200,7 @@ class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen> {
         child: ListView(
           padding: const EdgeInsets.fromLTRB(16, 8, 16, 40),
           children: [
-            _WalletSpendingHero(
-              wallet: wallet,
-              balance: balance,
-              outflow: outflow,
-              transactions: walletTx,
-              categories: categories,
-            ),
+            WalletHero(wallet: wallet, balance: balance, progress: 1),
             const SizedBox(height: 20),
             _RangeSwitch(
               selected: _range,
@@ -238,85 +239,6 @@ class _WalletDetailScreenState extends ConsumerState<WalletDetailScreen> {
                 wallets: wallets,
                 categories: categories,
               ),
-          ],
-        ),
-      ),
-    );
-  }
-}
-
-class _WalletSpendingHero extends StatelessWidget {
-  const _WalletSpendingHero({
-    required this.wallet,
-    required this.balance,
-    required this.outflow,
-    required this.transactions,
-    required this.categories,
-  });
-  final Wallet wallet;
-  final int balance;
-  final int outflow;
-  final List<Transaction> transactions;
-  final List<Category> categories;
-
-  @override
-  Widget build(BuildContext context) {
-    final cs = Theme.of(context).colorScheme;
-    final totals = <String, int>{};
-    for (final tx in transactions.where((tx) => tx.type == 'expense')) {
-      final categoryId = tx.categoryId;
-      if (categoryId == null) continue;
-      totals[categoryId] = (totals[categoryId] ?? 0) + tx.amount;
-    }
-    final ranked = totals.entries.toList()
-      ..sort((a, b) => b.value.compareTo(a.value));
-    final palette = [
-      cs.primary,
-      cs.tertiary,
-      cs.secondary,
-      AppColors.income,
-      AppColors.expense,
-    ];
-    final segments = <SpendingRingSegment>[];
-    for (var i = 0; i < ranked.length && i < palette.length; i++) {
-      segments.add(SpendingRingSegment(ranked[i].value.toDouble(), palette[i]));
-    }
-    return Material(
-      color: cs.surface,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(AppShapes.extraLarge),
-      ),
-      child: Padding(
-        padding: const EdgeInsets.fromLTRB(12, 16, 12, 14),
-        child: Column(
-          children: [
-            SpendingRing(
-              segments: segments.isEmpty
-                  ? [SpendingRingSegment(1, cs.primary)]
-                  : segments,
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                children: [
-                  Text(
-                    'Saldo saat ini',
-                    style: Theme.of(context).textTheme.labelMedium
-                        ?.copyWith(color: cs.onSurfaceVariant),
-                  ),
-                  const SizedBox(height: 4),
-                  Text(
-                    CurrencyFormat.idr(balance),
-                    style: Theme.of(context).textTheme.headlineSmall
-                        ?.copyWith(fontWeight: FontWeight.w600),
-                  ),
-                ],
-              ),
-            ),
-            const SizedBox(height: 12),
-            Text(
-              'Pengeluaran ${CurrencyFormat.idr(outflow)}',
-              style: Theme.of(context).textTheme.labelLarge
-                  ?.copyWith(color: cs.onSurfaceVariant),
-            ),
           ],
         ),
       ),

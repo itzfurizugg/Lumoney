@@ -3,14 +3,11 @@ import 'package:material_ui/material_ui.dart';
 
 import '../../app/theme.dart';
 import '../../core/utils/balance_utils.dart';
-import '../../core/utils/currency_format.dart';
 import '../../data/providers.dart';
-import '../../data/repositories/wallet_repository.dart';
-import '../../shared/app_icons.dart';
 import '../../shared/widgets/app_bar_back_button.dart';
 import '../../shared/widgets/app_fade_in.dart';
-import '../../shared/widgets/expressive_press.dart';
 import 'wallet_detail_screen.dart';
+import 'wallet_hero.dart';
 import 'wallet_form_screen.dart';
 
 class WalletsScreen extends ConsumerWidget {
@@ -78,13 +75,14 @@ class WalletsScreen extends ConsumerWidget {
               itemBuilder: (context, i) {
                 final w = wallets[i];
                 final bal = walletBalance(w, txs);
-                final color = Color(w.color);
-                final onColor =
-                    ThemeData.estimateBrightnessForColor(color) ==
-                        Brightness.dark
-                    ? Colors.white
-                    : const Color(0xFF171717);
-                return ExpressivePress(
+                return WalletHero(
+                  wallet: w,
+                  balance: bal,
+                  progress: 0,
+                  onTap: () =>
+                      Navigator.push(context, WalletDetailScreen.route(w.id)),
+                );
+                /* ExpressivePress(
                   pressedScale: 0.98,
                   child: Card(
                     margin: EdgeInsets.zero,
@@ -133,7 +131,7 @@ class WalletsScreen extends ConsumerWidget {
                       ),
                     ),
                   ),
-                );
+                ); */
               },
             ),
           );
@@ -151,60 +149,5 @@ class WalletsScreen extends ConsumerWidget {
         ),
       ),
     );
-  }
-
-  Future<void> _handleAction(
-    BuildContext context,
-    WidgetRef ref,
-    String action,
-    dynamic wallet,
-  ) async {
-    final repo = WalletRepository(ref.read(databaseProvider));
-    if (action == 'delete') {
-      final ok = await showModalBottomSheet<bool>(
-        context: context,
-        showDragHandle: true,
-        builder: (ctx) {
-          final cs = Theme.of(ctx).colorScheme;
-          final tt = Theme.of(ctx).textTheme;
-          return SafeArea(
-            child: Padding(
-              padding: const EdgeInsets.fromLTRB(20, 0, 20, 20),
-              child: Column(
-                mainAxisSize: MainAxisSize.min,
-                crossAxisAlignment: CrossAxisAlignment.stretch,
-                children: [
-                  Text('Hapus dompet?', style: tt.titleLarge),
-                  const SizedBox(height: 8),
-                  Text(
-                    'Dompet yang dihapus tidak bisa dikembalikan. Transaksi terkait bisa terpengaruh.',
-                    style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
-                  ),
-                  const SizedBox(height: 20),
-                  Row(
-                    children: [
-                      Expanded(
-                        child: OutlinedButton(
-                          onPressed: () => Navigator.pop(ctx, false),
-                          child: const Text('Batal'),
-                        ),
-                      ),
-                      const SizedBox(width: 12),
-                      Expanded(
-                        child: FilledButton(
-                          onPressed: () => Navigator.pop(ctx, true),
-                          child: const Text('Hapus'),
-                        ),
-                      ),
-                    ],
-                  ),
-                ],
-              ),
-            ),
-          );
-        },
-      );
-      if (ok == true) await repo.deleteWallet(wallet.id as String);
-    }
   }
 }

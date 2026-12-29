@@ -3,26 +3,32 @@ import 'package:material_ui/material_ui.dart';
 class AppColors {
   AppColors._();
 
-  static const Color seed = Color(0xFF806CFF);
-  static const Color primary = Color(0xFF806CFF);
-  static const Color onPrimary = Color(0xFF17113D);
-  static const Color primaryContainer = Color(0xFFD7D0FF);
-  static const Color secondary = Color(0xFF1DE5B4);
-  static const Color tertiary = Color(0xFF2B235C);
-  static const Color surface = Color(0xFFEEF1FF);
-  static const Color surfaceContainer = Color(0xFFE5E8F7);
-  static const Color surfaceContainerHigh = Color(0xFFDDE1F2);
-  static const Color onSurface = Color(0xFF17152A);
-  static const Color onSurfaceVariant = Color(0xFF4B4960);
-  static const Color outline = Color(0xFF77758D);
-  static const Color income = Color(0xFF087F68);
-  static const Color expense = Color(0xFFBA1A45);
-  static const Color transfer = Color(0xFF6654D9);
+  static const Color deepIndigo = Color(0xFF241E4E);
+  static const Color periwinkle = Color(0xFF8278FF);
+  static const Color darkPrimary = Color(0xFF5A55B8);
+  static const Color mint = Color(0xFF1CE8A8);
+  static const Color iceWhite = Color(0xFFF1F4FF);
+  static const Color lightSurfaceVariant = Color(0xFFE4E9FF);
+  static const Color lightTextSecondary = Color(0xFF5A5482);
+  static const Color lightBorder = Color(0xFFD8DEF5);
+  static const Color darkBackground = Color(0xFF1A153A);
+  static const Color darkSurfaceVariant = Color(0xFF312966);
+  static const Color darkTextSecondary = Color(0xFFB2ACDB);
+  static const Color darkBorder = Color(0xFF3B3275);
 
-  static const Color textPrimary = onSurface;
-  static const Color textSecondary = onSurfaceVariant;
-  static const Color divider = Color(0xFFBFC9C6);
-  static const Color background = surface;
+  static const Color seed = periwinkle;
+  static const Color primary = periwinkle;
+  static const Color onPrimary = Colors.white;
+  static const Color secondary = mint;
+  static const Color tertiary = deepIndigo;
+  static const Color income = mint;
+  static const Color expense = Color(0xFFFF5E7E);
+  static const Color warning = Color(0xFFFFB84D);
+  static const Color transfer = periwinkle;
+  static const Color textPrimary = deepIndigo;
+  static const Color textSecondary = lightTextSecondary;
+  static const Color divider = lightBorder;
+  static const Color background = iceWhite;
 
   /// Returns [accent] adjusted just enough to stay legible on dark surfaces.
   static Color readableAccent(Color accent, Brightness brightness) {
@@ -102,12 +108,49 @@ class AppTheme {
 
   static ThemeData light({ColorScheme? colorScheme}) => _build(
     Brightness.light,
-    colorScheme ?? expressiveScheme(AppColors.seed, Brightness.light),
+    colorScheme ??
+        expressiveScheme(AppColors.seed, Brightness.light).copyWith(
+          surface: Colors.white,
+          surfaceDim: const Color(0xFFEDEDF1),
+          surfaceBright: Colors.white,
+          surfaceContainerLowest: Colors.white,
+          surfaceContainerLow: Colors.white,
+          surfaceContainer: AppColors.lightSurfaceVariant,
+          surfaceContainerHigh: AppColors.lightSurfaceVariant,
+          surfaceContainerHighest: AppColors.lightBorder,
+          onSurface: AppColors.deepIndigo,
+          onSurfaceVariant: AppColors.lightTextSecondary,
+          outline: AppColors.lightTextSecondary,
+          outlineVariant: AppColors.lightBorder,
+          primary: AppColors.periwinkle,
+          onPrimary: Colors.white,
+          primaryContainer: const Color(0xFFE5E0FF),
+          onPrimaryContainer: const Color(0xFF21165F),
+          secondary: AppColors.mint,
+          onSecondary: AppColors.deepIndigo,
+          secondaryContainer: AppColors.mint,
+          onSecondaryContainer: AppColors.deepIndigo,
+        ),
   );
 
   static ThemeData dark({ColorScheme? colorScheme}) => _build(
     Brightness.dark,
-    colorScheme ?? expressiveScheme(AppColors.seed, Brightness.dark),
+    colorScheme ??
+        expressiveScheme(AppColors.seed, Brightness.dark).copyWith(
+          surface: AppColors.deepIndigo,
+          surfaceContainerLow: AppColors.deepIndigo,
+          surfaceContainer: AppColors.darkSurfaceVariant,
+          surfaceContainerHigh: AppColors.darkSurfaceVariant,
+          surfaceContainerHighest: AppColors.darkBorder,
+          onSurface: AppColors.iceWhite,
+          onSurfaceVariant: AppColors.darkTextSecondary,
+          outline: AppColors.darkTextSecondary,
+          outlineVariant: AppColors.darkBorder,
+          primary: AppColors.darkPrimary,
+          onPrimary: Colors.white,
+          secondary: AppColors.mint,
+          onSecondary: AppColors.darkBackground,
+        ),
   );
 
   static ThemeData _build(Brightness brightness, ColorScheme colorScheme) {
@@ -115,7 +158,9 @@ class AppTheme {
       useMaterial3: true,
       brightness: brightness,
       colorScheme: colorScheme,
-      scaffoldBackgroundColor: colorScheme.surface,
+      scaffoldBackgroundColor: brightness == Brightness.light
+          ? AppColors.iceWhite
+          : AppColors.darkBackground,
       visualDensity: VisualDensity.standard,
     );
 
@@ -135,7 +180,9 @@ class AppTheme {
       ),
       appBarTheme: AppBarTheme(
         centerTitle: false,
-        backgroundColor: colorScheme.surface,
+        backgroundColor: brightness == Brightness.light
+            ? AppColors.iceWhite
+            : AppColors.darkBackground,
         foregroundColor: colorScheme.onSurface,
         elevation: 0,
         scrolledUnderElevation: 0,
@@ -145,15 +192,20 @@ class AppTheme {
         ),
       ),
       navigationBarTheme: NavigationBarThemeData(
-        backgroundColor: colorScheme.surfaceContainerHigh,
+        backgroundColor: brightness == Brightness.light
+            ? colorScheme.surfaceBright
+            : colorScheme.surfaceContainerHigh,
         elevation: 0,
-        indicatorColor: colorScheme.secondaryContainer,
+        height: 72,
+        indicatorColor: brightness == Brightness.light
+            ? colorScheme.primaryContainer
+            : colorScheme.secondaryContainer,
         labelTextStyle: WidgetStateProperty.resolveWith((states) {
           final selected = states.contains(WidgetState.selected);
           return textTheme.labelMedium?.copyWith(
             fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
             color: selected
-                ? colorScheme.onSurface
+                ? colorScheme.onPrimaryContainer
                 : colorScheme.onSurfaceVariant,
           );
         }),
@@ -161,7 +213,7 @@ class AppTheme {
           final selected = states.contains(WidgetState.selected);
           return IconThemeData(
             color: selected
-                ? colorScheme.onSecondaryContainer
+                ? colorScheme.onPrimaryContainer
                 : colorScheme.onSurfaceVariant,
           );
         }),

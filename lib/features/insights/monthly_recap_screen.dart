@@ -271,12 +271,19 @@ class _RecapBody extends StatelessWidget {
                     .asMap()
                     .entries
                     .map((entry) {
-                      const palette = [
-                        AppColors.primary,
-                        AppColors.tertiary,
-                        AppColors.secondary,
-                        AppColors.income,
-                        AppColors.expense,
+                      final brightness = Theme.of(context).brightness;
+                      final palette = [
+                        AppColors.readableAccent(AppColors.primary, brightness),
+                        AppColors.readableAccent(
+                          AppColors.tertiary,
+                          brightness,
+                        ),
+                        AppColors.readableAccent(
+                          AppColors.secondary,
+                          brightness,
+                        ),
+                        AppColors.readableAccent(AppColors.income, brightness),
+                        AppColors.readableAccent(AppColors.expense, brightness),
                       ];
                       return SpendingRingSegment(
                         entry.value.amount.toDouble(),
