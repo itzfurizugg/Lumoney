@@ -2,8 +2,10 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 import 'package:shared_preferences/shared_preferences.dart';
 
+import '../../app/theme.dart';
 import '../../data/providers.dart';
 import '../../shared/widgets/app_fade_in.dart';
+import '../../shared/widgets/ledger.dart';
 import 'monthly_recap_screen.dart';
 import 'monthly_report.dart';
 import 'recap_hero.dart';
@@ -55,9 +57,8 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
     final txAsync = ref.watch(transactionsProvider);
     final categories = ref.watch(categoriesProvider).valueOrNull ?? [];
     final cs = Theme.of(context).colorScheme;
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final pageBackground = isDark ? cs.surface : const Color(0xFFF0F3FF);
-    final titleColor = isDark ? cs.onSurface : const Color(0xFF211951);
+    final pageBackground = cs.surface;
+    final titleColor = cs.onSurface;
 
     final transactions = txAsync.valueOrNull;
     final reports = transactions == null
@@ -83,19 +84,7 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
         backgroundColor: pageBackground,
         surfaceTintColor: Colors.transparent,
         foregroundColor: titleColor,
-        toolbarHeight: 64,
-        titleSpacing: 24,
-        title: Text(
-          'LumiAI',
-          style: TextStyle(
-            fontFamily: recapDisplayFontFamily,
-            fontSize: 32,
-            height: 1.25,
-            fontWeight: FontWeight.w700,
-            color: titleColor,
-          ),
-        ),
-        actions: [const SizedBox(width: 8)],
+        title: const Text('LumiAI'),
       ),
       body: txAsync.when(
         loading: () => const Center(child: CircularProgressIndicator()),
@@ -107,21 +96,16 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
           }
           return AppFadeIn(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 0, 16, 120),
+              padding: const EdgeInsets.fromLTRB(16, 4, 16, 120),
               children: [
+                const Padding(
+                  padding: EdgeInsets.only(bottom: 16),
+                  child: _InsightsIntro(),
+                ),
                 for (final yearEntry in grouped.entries) ...[
                   Padding(
-                    padding: const EdgeInsets.only(left: 8, bottom: 4),
-                    child: Text(
-                      '${yearEntry.key}',
-                      style: TextStyle(
-                        fontFamily: recapDisplayFontFamily,
-                        fontSize: 16,
-                        height: 1.25,
-                        fontWeight: FontWeight.w700,
-                        color: titleColor,
-                      ),
-                    ),
+                    padding: const EdgeInsets.fromLTRB(8, 8, 8, 10),
+                    child: LedgerSectionTitle('${yearEntry.key}'),
                   ),
                   for (final report in yearEntry.value)
                     Padding(
@@ -143,6 +127,38 @@ class _InsightsScreenState extends ConsumerState<InsightsScreen> {
             ),
           );
         },
+      ),
+    );
+  }
+}
+
+class _InsightsIntro extends StatelessWidget {
+  const _InsightsIntro();
+
+  @override
+  Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
+    return Material(
+      color: cs.surfaceContainerLow,
+      clipBehavior: Clip.antiAlias,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppShapes.largeIncreased),
+        side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.45)),
+      ),
+      child: Padding(
+        padding: const EdgeInsets.all(20),
+        child: Column(
+          crossAxisAlignment: CrossAxisAlignment.start,
+          children: [
+            const LedgerSectionTitle('Rekap bulanan'),
+            const SizedBox(height: 8),
+            Text(
+              'Pantau pemasukan, pengeluaran, dan kebiasaan tiap bulan.',
+              style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+            ),
+          ],
+        ),
       ),
     );
   }

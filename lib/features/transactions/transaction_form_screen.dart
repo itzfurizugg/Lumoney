@@ -2,11 +2,13 @@ import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:intl/intl.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
 import '../../core/utils/rupiah_input_formatter.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/transaction_repository.dart';
 import '../../shared/app_icons.dart';
+import '../../shared/widgets/expressive_press.dart';
 import '../../shared/widgets/rupiah_field.dart';
 
 class TransactionFormScreen extends ConsumerStatefulWidget {
@@ -30,12 +32,11 @@ class TransactionFormScreen extends ConsumerStatefulWidget {
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
       sheetAnimationStyle: AnimationStyle(
-        duration: const Duration(milliseconds: 500),
-        reverseDuration: const Duration(milliseconds: 350),
-        curve: Curves.easeOutCubic,
-        reverseCurve: Curves.easeInCubic,
+        duration: AppMotion.long,
+        reverseDuration: AppMotion.medium,
+        curve: AppMotion.emphasized,
+        reverseCurve: AppMotion.emphasizedAccelerate,
       ),
       builder: (_) => TransactionFormScreen(
         transaction: transaction,
@@ -186,8 +187,8 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
                   Expanded(
                     child: AnimatedContainer(
                       duration: const Duration(milliseconds: 250),
-                      curve: Curves.easeOutCubic,
-                      height: 4,
+                      curve: AppMotion.emphasized,
+                      height: 6,
                       decoration: BoxDecoration(
                         color: i <= _page
                             ? cs.primary
@@ -206,13 +207,13 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
               maxHeight: MediaQuery.sizeOf(context).height * 0.75,
             ),
             child: AnimatedSize(
-              duration: const Duration(milliseconds: 250),
-              curve: Curves.easeOutCubic,
+              duration: AppMotion.medium,
+              curve: AppMotion.emphasized,
               alignment: Alignment.topCenter,
               child: AnimatedSwitcher(
-                duration: const Duration(milliseconds: 280),
-                switchInCurve: Curves.easeOutCubic,
-                switchOutCurve: Curves.easeInCubic,
+                duration: AppMotion.medium,
+                switchInCurve: AppMotion.emphasized,
+                switchOutCurve: AppMotion.emphasizedAccelerate,
                 transitionBuilder: (child, animation) {
                   final offset = Tween<Offset>(
                     begin: Offset(_forward ? 0.08 : -0.08, 0),
@@ -277,47 +278,44 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
     required bool selected,
     required VoidCallback onTap,
   }) {
-    final isDark = Theme.of(context).brightness == Brightness.dark;
-    final accent = _readableAccent(Color(colorValue), isDark);
+    final brightness = Theme.of(context).brightness;
+    final isDark = brightness == Brightness.dark;
+    final accent = AppColors.readableAccent(Color(colorValue), brightness);
     final foreground =
         ThemeData.estimateBrightnessForColor(accent) == Brightness.dark
         ? Colors.white
         : const Color(0xFF171717);
-    return ChoiceChip(
-      showCheckmark: false,
-      avatar: Icon(
-        AppIcons.resolve(icon),
-        size: 16,
-        color: selected ? foreground : accent,
+    return ExpressivePress(
+      haptic: true,
+      pressedScale: 0.98,
+      child: ChoiceChip(
+        showCheckmark: false,
+        avatar: Icon(
+          AppIcons.resolve(icon),
+          size: 17,
+          color: selected ? foreground : accent,
+        ),
+        label: Text(label),
+        labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
+          color: selected ? foreground : cs.onSurface,
+          fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
+        ),
+        selected: selected,
+        selectedColor: accent,
+        backgroundColor: cs.surfaceContainerLow,
+        surfaceTintColor: Colors.transparent,
+        side: BorderSide(
+          color: selected
+              ? accent
+              : accent.withValues(alpha: isDark ? 0.48 : 0.3),
+          width: selected ? 1.5 : 1,
+        ),
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppShapes.small),
+        ),
+        onSelected: (_) => onTap(),
       ),
-      label: Text(label),
-      labelStyle: Theme.of(context).textTheme.labelLarge?.copyWith(
-        color: selected ? foreground : cs.onSurface,
-        fontWeight: selected ? FontWeight.w600 : FontWeight.w500,
-      ),
-      selected: selected,
-      selectedColor: accent,
-      backgroundColor: accent.withValues(alpha: isDark ? 0.16 : 0.09),
-      surfaceTintColor: Colors.transparent,
-      side: BorderSide(
-        color: selected
-            ? accent
-            : accent.withValues(alpha: isDark ? 0.55 : 0.38),
-        width: selected ? 1.5 : 1,
-      ),
-      shape: RoundedRectangleBorder(borderRadius: BorderRadius.circular(999)),
-      onSelected: (_) => onTap(),
     );
-  }
-
-  Color _readableAccent(Color accent, bool isDark) {
-    if (!isDark) return accent;
-    final hsl = HSLColor.fromColor(accent);
-    if (hsl.lightness >= 0.62) return accent;
-    return hsl
-        .withLightness(0.66)
-        .withSaturation(hsl.saturation.clamp(0.35, 1.0))
-        .toColor();
   }
 
   Widget _buildWalletCategoryPage(
@@ -433,36 +431,47 @@ class _TransactionFormScreenState extends ConsumerState<TransactionFormScreen> {
           maxLines: 3,
         ),
         const SizedBox(height: 8),
-        ListTile(
-          contentPadding: EdgeInsets.zero,
-          title: const Text('Tanggal'),
-          subtitle: Text(
-            DateFormat('dd MMM yyyy, HH:mm', 'id_ID').format(_date),
+        Material(
+          color: cs.surfaceContainerLow,
+          clipBehavior: Clip.antiAlias,
+          shape: RoundedRectangleBorder(
+            borderRadius: BorderRadius.circular(AppShapes.largeIncreased),
+            side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.45)),
           ),
-          trailing: Icon(Icons.calendar_today, color: cs.onSurfaceVariant),
-          onTap: () async {
-            final d = await showDatePicker(
-              context: context,
-              initialDate: _date,
-              firstDate: DateTime(2000),
-              lastDate: DateTime(2100),
-            );
-            if (d == null || !mounted) return;
-            final t = await showTimePicker(
-              context: context,
-              initialTime: TimeOfDay.fromDateTime(_date),
-            );
-            if (!mounted) return;
-            setState(
-              () => _date = DateTime(
-                d.year,
-                d.month,
-                d.day,
-                t?.hour ?? _date.hour,
-                t?.minute ?? _date.minute,
-              ),
-            );
-          },
+          child: ListTile(
+            contentPadding: const EdgeInsets.symmetric(horizontal: 16),
+            title: const Text('Tanggal'),
+            subtitle: Text(
+              DateFormat('dd MMM yyyy, HH:mm', 'id_ID').format(_date),
+            ),
+            trailing: Icon(
+              Icons.calendar_month_rounded,
+              color: cs.onSurfaceVariant,
+            ),
+            onTap: () async {
+              final d = await showDatePicker(
+                context: context,
+                initialDate: _date,
+                firstDate: DateTime(2000),
+                lastDate: DateTime(2100),
+              );
+              if (d == null || !mounted) return;
+              final t = await showTimePicker(
+                context: context,
+                initialTime: TimeOfDay.fromDateTime(_date),
+              );
+              if (!mounted) return;
+              setState(
+                () => _date = DateTime(
+                  d.year,
+                  d.month,
+                  d.day,
+                  t?.hour ?? _date.hour,
+                  t?.minute ?? _date.minute,
+                ),
+              );
+            },
+          ),
         ),
         const SizedBox(height: 24),
         Row(

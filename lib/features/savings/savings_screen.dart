@@ -1,9 +1,11 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import '../../shared/widgets/app_fade_in.dart';
+import '../../shared/widgets/expressive_press.dart';
 import 'savings_detail_screen.dart';
 import 'savings_form_screen.dart';
 import 'savings_hero.dart';
@@ -43,13 +45,15 @@ class SavingsScreen extends ConsumerWidget {
                       width: 72,
                       height: 72,
                       decoration: BoxDecoration(
-                        color: cs.primaryContainer,
-                        borderRadius: BorderRadius.circular(24),
+                        color: cs.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(
+                          AppShapes.extraLarge,
+                        ),
                       ),
                       child: Icon(
                         Icons.savings_outlined,
-                        size: 36,
-                        color: cs.onPrimaryContainer,
+                        size: 32,
+                        color: cs.onSurfaceVariant,
                       ),
                     ),
                     const SizedBox(height: 16),
@@ -57,9 +61,16 @@ class SavingsScreen extends ConsumerWidget {
                     const SizedBox(height: 8),
                     Text(
                       'Buat target tabungan pertamamu.',
+                      textAlign: TextAlign.center,
                       style: tt.bodyMedium?.copyWith(
                         color: cs.onSurfaceVariant,
                       ),
+                    ),
+                    const SizedBox(height: 20),
+                    FilledButton.icon(
+                      onPressed: () => SavingsFormScreen.show(context),
+                      icon: const Icon(Icons.add_rounded),
+                      label: const Text('Buat Celengan'),
                     ),
                   ],
                 ),
@@ -68,9 +79,8 @@ class SavingsScreen extends ConsumerWidget {
           }
           return AppFadeIn(
             child: ListView(
-              padding: const EdgeInsets.fromLTRB(16, 8, 16, 96),
+              padding: const EdgeInsets.fromLTRB(16, 12, 16, 96),
               children: [
-                const SizedBox(height: 16),
                 ...goals.map(
                   (g) => Padding(
                     padding: const EdgeInsets.only(bottom: 12),
@@ -96,13 +106,16 @@ class _GoalCard extends ConsumerWidget {
         ref.watch(savingsEntriesProvider(goal.id)).valueOrNull ?? [];
     final saved = entries.fold<int>(0, (s, e) => s + e.amount);
 
-    return SavingsHero(
-      goal: goal,
-      saved: saved,
-      progress: 0,
-      onTap: () {
-        Navigator.of(context).push(SavingsDetailScreen.route(goal.id));
-      },
+    return ExpressivePress(
+      pressedScale: 0.98,
+      child: SavingsHero(
+        goal: goal,
+        saved: saved,
+        progress: 0,
+        onTap: () {
+          Navigator.of(context).push(SavingsDetailScreen.route(goal.id));
+        },
+      ),
     );
   }
 }

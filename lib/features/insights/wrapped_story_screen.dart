@@ -107,8 +107,6 @@ class _WrappedStoryScreenState extends State<WrappedStoryScreen>
     }
   }
 
-  void _restart() => _goTo(0);
-
   void _close() => Navigator.of(context).maybePop();
 
   void _openSummary() {
@@ -399,7 +397,7 @@ class _WrappedStoryScreenState extends State<WrappedStoryScreen>
                 style: TextStyle(
                   fontSize: 38,
                   height: 1.05,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   fontStyle: FontStyle.italic,
                   color: fg,
                 ),
@@ -437,7 +435,7 @@ class _WrappedStoryScreenState extends State<WrappedStoryScreen>
                 style: TextStyle(
                   fontSize: 38,
                   height: 1.08,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   color: fg,
                 ),
               ),
@@ -472,7 +470,7 @@ class _WrappedStoryScreenState extends State<WrappedStoryScreen>
                 style: TextStyle(
                   fontSize: 54,
                   height: 1.0,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   fontStyle: FontStyle.italic,
                   color: fg,
                 ),
@@ -503,7 +501,7 @@ class _WrappedStoryScreenState extends State<WrappedStoryScreen>
                 style: TextStyle(
                   fontSize: 34,
                   height: 1.05,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   fontStyle: FontStyle.italic,
                   color: fg,
                 ),
@@ -572,7 +570,7 @@ class _WrappedStoryScreenState extends State<WrappedStoryScreen>
                 style: TextStyle(
                   fontSize: 38,
                   height: 1.05,
-                  fontWeight: FontWeight.w800,
+                  fontWeight: FontWeight.w600,
                   fontStyle: FontStyle.italic,
                   color: fg,
                 ),
@@ -682,7 +680,7 @@ class _StoryEyebrow extends StatelessWidget {
       style: TextStyle(
         fontSize: 11,
         letterSpacing: 1.4,
-        fontWeight: FontWeight.w700,
+        fontWeight: FontWeight.w600,
         color: color,
       ),
     );
@@ -707,7 +705,7 @@ class _BigAmount extends StatelessWidget {
         style: TextStyle(
           fontSize: fontSize,
           height: 1.0,
-          fontWeight: FontWeight.w800,
+          fontWeight: FontWeight.w600,
           letterSpacing: -1.0,
           color: color,
         ),

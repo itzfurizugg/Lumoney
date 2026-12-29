@@ -1,8 +1,10 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
 import '../../data/theme_settings_provider.dart';
 import '../../shared/widgets/app_bar_back_button.dart';
+import '../../shared/widgets/ledger.dart';
 
 class AppearanceSettingsScreen extends ConsumerWidget {
   const AppearanceSettingsScreen({super.key});
@@ -22,11 +24,18 @@ class AppearanceSettingsScreen extends ConsumerWidget {
       body: ListView(
         padding: const EdgeInsets.symmetric(vertical: 8),
         children: [
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 8, 20, 6),
-            child: Text('Mode tema', style: tt.titleMedium),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 8, 20, 10),
+            child: LedgerSectionTitle('Mode tema'),
           ),
           Card(
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppShapes.largeIncreased),
+              side: BorderSide(
+                color: cs.outlineVariant.withValues(alpha: 0.45),
+              ),
+            ),
             child: Padding(
               padding: const EdgeInsets.all(16),
               child: SegmentedButton<ThemeMode>(
@@ -54,11 +63,19 @@ class AppearanceSettingsScreen extends ConsumerWidget {
               ),
             ),
           ),
-          Padding(
-            padding: const EdgeInsets.fromLTRB(20, 16, 20, 6),
-            child: Text('Warna', style: tt.titleMedium),
+          const Padding(
+            padding: EdgeInsets.fromLTRB(20, 16, 20, 10),
+            child: LedgerSectionTitle('Warna'),
           ),
           Card(
+            margin: const EdgeInsets.fromLTRB(16, 0, 16, 8),
+            clipBehavior: Clip.antiAlias,
+            shape: RoundedRectangleBorder(
+              borderRadius: BorderRadius.circular(AppShapes.largeIncreased),
+              side: BorderSide(
+                color: cs.outlineVariant.withValues(alpha: 0.45),
+              ),
+            ),
             child: Column(
               children: [
                 _ColorModeTile(
@@ -72,8 +89,8 @@ class AppearanceSettingsScreen extends ConsumerWidget {
                 ),
                 Divider(
                   height: 1,
-                  indent: 56,
-                  color: cs.outlineVariant.withValues(alpha: 0.4),
+                  indent: 72,
+                  color: cs.outlineVariant.withValues(alpha: 0.45),
                 ),
                 _ColorModeTile(
                   icon: Icons.palette_outlined,
@@ -120,15 +137,32 @@ class _ColorModeTile extends StatelessWidget {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
     return ListTile(
+      contentPadding: const EdgeInsets.symmetric(horizontal: 16, vertical: 6),
       onTap: onTap,
-      leading: Icon(icon, color: cs.onSurfaceVariant),
+      leading: AnimatedContainer(
+        duration: AppMotion.medium,
+        curve: AppMotion.emphasized,
+        width: 40,
+        height: 40,
+        decoration: BoxDecoration(
+          color: selected ? cs.primaryContainer : cs.surfaceContainerHigh,
+          borderRadius: BorderRadius.circular(AppShapes.medium),
+        ),
+        child: Icon(
+          icon,
+          color: selected ? cs.onPrimaryContainer : cs.onSurfaceVariant,
+          size: 21,
+        ),
+      ),
       title: Text(title, style: tt.titleSmall),
       subtitle: Text(
         subtitle,
         style: tt.bodySmall?.copyWith(color: cs.onSurfaceVariant),
       ),
       trailing: Icon(
-        selected ? Icons.check_circle_rounded : Icons.circle_outlined,
+        selected
+            ? Icons.check_circle_rounded
+            : Icons.radio_button_unchecked_rounded,
         color: selected ? cs.primary : cs.outlineVariant,
       ),
     );

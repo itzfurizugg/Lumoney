@@ -3,6 +3,7 @@ import 'dart:ui' show lerpDouble;
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
 import '../../core/utils/currency_format.dart';
 import '../../shared/widgets/top_stretch_rect_tween.dart';
 import 'monthly_report.dart';
@@ -15,8 +16,8 @@ class MonthlyRecapScreen extends StatefulWidget {
 
   static Route<void> route(MonthlyReportData report) {
     return PageRouteBuilder<void>(
-      transitionDuration: const Duration(milliseconds: 460),
-      reverseTransitionDuration: const Duration(milliseconds: 400),
+      transitionDuration: AppMotion.long,
+      reverseTransitionDuration: AppMotion.medium,
       pageBuilder: (_, _, _) => MonthlyRecapScreen(report: report),
       transitionsBuilder: (_, _, _, child) => child,
     );
@@ -40,7 +41,7 @@ class _MonthlyRecapScreenState extends State<MonthlyRecapScreen> {
     final report = widget.report;
     return Hero(
       tag: recapHeroTag(report),
-      curve: Curves.fastOutSlowIn,
+      curve: AppMotion.emphasized,
       createRectTween: topStretchRectTween,
       flightShuttleBuilder: (context, animation, direction, from, to) {
         final scrollOffset = _scrollController.hasClients
@@ -152,20 +153,20 @@ class _RecapSurfaceState extends State<_RecapSurface> {
       child: _RecapBody(report: report),
       builder: (context, body) {
         final progress = widget.animation.value.clamp(0.0, 1.0);
-        final radius = lerpDouble(16, 0, progress)!;
+        final radius = lerpDouble(AppShapes.large, 0, progress)!;
         final topInset = MediaQuery.paddingOf(context).top;
         final topSpace = (topInset + kToolbarHeight) * progress;
         final headerHeight = lerpDouble(84, 120, progress)!;
-        final contentT = const Interval(
+        final contentT = Interval(
           0.28,
           0.88,
-          curve: Curves.easeOutCubic,
+          curve: AppMotion.emphasized,
         ).transform(progress);
         final contentOffset = lerpDouble(18, 0, contentT)!;
-        final chromeT = const Interval(
+        final chromeT = Interval(
           0.55,
           1,
-          curve: Curves.easeOutCubic,
+          curve: AppMotion.emphasized,
         ).transform(progress);
 
         return AnnotatedRegion<SystemUiOverlayStyle>(
@@ -302,7 +303,7 @@ class _RecapBody extends StatelessWidget {
                   Text(
                     CurrencyFormat.idr(report.net),
                     style: tt.headlineMedium?.copyWith(
-                      fontWeight: FontWeight.w700,
+                      fontWeight: FontWeight.w600,
                       color: fg,
                     ),
                   ),
@@ -411,9 +412,9 @@ class _RecapPanel extends StatelessWidget {
     return Container(
       padding: const EdgeInsets.all(16),
       decoration: BoxDecoration(
-        color: color.withValues(alpha: 0.12),
-        borderRadius: BorderRadius.circular(20),
-        border: Border.all(color: color.withValues(alpha: 0.18)),
+        color: color.withValues(alpha: 0.1),
+        borderRadius: BorderRadius.circular(AppShapes.largeIncreased),
+        border: Border.all(color: color.withValues(alpha: 0.14)),
       ),
       child: child,
     );
@@ -459,7 +460,7 @@ class _AmountSummary extends StatelessWidget {
           maxLines: 1,
           overflow: TextOverflow.ellipsis,
           style: tt.titleLarge?.copyWith(
-            fontWeight: FontWeight.w700,
+            fontWeight: FontWeight.w600,
             color: foreground,
           ),
         ),

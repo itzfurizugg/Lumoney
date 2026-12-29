@@ -1,6 +1,8 @@
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
 import '../app_icons.dart';
+import 'expressive_press.dart';
 
 class IconColorPicker extends StatelessWidget {
   const IconColorPicker({
@@ -29,18 +31,22 @@ class IconColorPicker extends StatelessWidget {
         Row(
           children: [
             AnimatedContainer(
-              duration: const Duration(milliseconds: 200),
-              curve: Curves.easeOutCubic,
-              width: 48,
-              height: 48,
+              duration: AppMotion.medium,
+              curve: AppMotion.emphasized,
+              width: 52,
+              height: 52,
               decoration: BoxDecoration(
                 color: Color(color),
-                shape: BoxShape.circle,
+                borderRadius: BorderRadius.circular(AppShapes.large),
               ),
               child: Icon(
                 AppIcons.resolve(selectedIcon),
-                color: Colors.white,
-                size: 24,
+                color:
+                    ThemeData.estimateBrightnessForColor(Color(color)) ==
+                        Brightness.dark
+                    ? Colors.white
+                    : const Color(0xFF171717),
+                size: 25,
               ),
             ),
             const SizedBox(width: 12),
@@ -54,7 +60,7 @@ class IconColorPicker extends StatelessWidget {
           padding: const EdgeInsets.all(10),
           decoration: BoxDecoration(
             color: cs.surfaceContainerLow,
-            borderRadius: BorderRadius.circular(16),
+            borderRadius: BorderRadius.circular(AppShapes.largeIncreased),
             border: Border.all(
               color: cs.outlineVariant.withValues(alpha: 0.45),
             ),
@@ -70,32 +76,39 @@ class IconColorPicker extends StatelessWidget {
                     selected: selectedIcon == choice.key,
                     button: true,
                     label: choice.label,
-                    child: InkWell(
-                      borderRadius: BorderRadius.circular(12),
-                      onTap: () => onIconChanged(choice.key),
-                      child: AnimatedContainer(
-                        duration: const Duration(milliseconds: 180),
-                        curve: Curves.easeOutCubic,
-                        width: 44,
-                        height: 44,
-                        decoration: BoxDecoration(
-                          color: selectedIcon == choice.key
-                              ? Color(color).withValues(alpha: 0.14)
-                              : Colors.transparent,
-                          borderRadius: BorderRadius.circular(12),
-                          border: Border.all(
+                    child: ExpressivePress(
+                      pressedScale: 0.96,
+                      child: InkWell(
+                        customBorder: RoundedRectangleBorder(
+                          borderRadius: BorderRadius.circular(AppShapes.medium),
+                        ),
+                        onTap: () => onIconChanged(choice.key),
+                        child: AnimatedContainer(
+                          duration: AppMotion.medium,
+                          curve: AppMotion.emphasized,
+                          width: 48,
+                          height: 48,
+                          decoration: BoxDecoration(
+                            color: selectedIcon == choice.key
+                                ? Color(color).withValues(alpha: 0.16)
+                                : Colors.transparent,
+                            borderRadius: BorderRadius.circular(
+                              AppShapes.medium,
+                            ),
+                            border: Border.all(
+                              color: selectedIcon == choice.key
+                                  ? Color(color)
+                                  : Colors.transparent,
+                              width: 1.5,
+                            ),
+                          ),
+                          child: Icon(
+                            choice.icon,
+                            size: 21,
                             color: selectedIcon == choice.key
                                 ? Color(color)
-                                : Colors.transparent,
-                            width: 1.5,
+                                : cs.onSurfaceVariant,
                           ),
-                        ),
-                        child: Icon(
-                          choice.icon,
-                          size: 21,
-                          color: selectedIcon == choice.key
-                              ? Color(color)
-                              : cs.onSurfaceVariant,
                         ),
                       ),
                     ),
@@ -116,28 +129,41 @@ class IconColorPicker extends StatelessWidget {
                 selected: color == c,
                 button: true,
                 label: 'Warna',
-                child: InkWell(
-                  borderRadius: BorderRadius.circular(24),
-                  onTap: () => onColorChanged(c),
-                  child: AnimatedContainer(
-                    duration: const Duration(milliseconds: 180),
-                    width: 40,
-                    height: 40,
-                    decoration: BoxDecoration(
-                      color: Color(c),
-                      shape: BoxShape.circle,
-                      border: Border.all(
-                        color: color == c ? cs.onSurface : Colors.transparent,
-                        width: 2.5,
+                child: ExpressivePress(
+                  pressedScale: 0.95,
+                  haptic: true,
+                  child: InkWell(
+                    customBorder: const CircleBorder(),
+                    onTap: () => onColorChanged(c),
+                    child: AnimatedContainer(
+                      duration: AppMotion.medium,
+                      curve: AppMotion.emphasized,
+                      width: 48,
+                      height: 48,
+                      decoration: BoxDecoration(
+                        color: Color(c),
+                        shape: BoxShape.circle,
+                        border: Border.all(
+                          color: color == c
+                              ? cs.onSurface
+                              : cs.outlineVariant.withValues(alpha: 0.35),
+                          width: color == c ? 2.5 : 1,
+                        ),
                       ),
+                      child: color == c
+                          ? Icon(
+                              Icons.check_rounded,
+                              color:
+                                  ThemeData.estimateBrightnessForColor(
+                                        Color(c),
+                                      ) ==
+                                      Brightness.dark
+                                  ? Colors.white
+                                  : const Color(0xFF171717),
+                              size: 20,
+                            )
+                          : null,
                     ),
-                    child: color == c
-                        ? const Icon(
-                            Icons.check_rounded,
-                            color: Colors.white,
-                            size: 20,
-                          )
-                        : null,
                   ),
                 ),
               ),

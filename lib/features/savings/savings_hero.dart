@@ -3,6 +3,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
 import '../../core/utils/currency_format.dart';
 import '../../data/database/app_database.dart';
 import '../../shared/widgets/top_stretch_rect_tween.dart';
@@ -36,7 +37,7 @@ class SavingsHero extends StatelessWidget {
   Widget build(BuildContext context) {
     return Hero(
       tag: savingsHeroTag(goal.id),
-      curve: Curves.fastOutSlowIn,
+      curve: AppMotion.emphasized,
       createRectTween: topStretchRectTween,
       flightShuttleBuilder: (context, animation, direction, from, to) {
         return RepaintBoundary(
@@ -100,7 +101,7 @@ class SavingsHeroContent extends StatelessWidget {
                 width: _compactImageSize,
                 height: _compactImageSize,
                 child: ClipRRect(
-                  borderRadius: BorderRadius.circular(14),
+                  borderRadius: BorderRadius.circular(18),
                   child: _imageContent(cs, iconSize: 30),
                 ),
               ),
@@ -154,7 +155,7 @@ class SavingsHeroContent extends StatelessWidget {
             Rect.fromLTWH(0, 0, width, imageHeight),
             t,
           )!;
-          final imageRadius = lerpDouble(14, 0, t)!;
+          final imageRadius = lerpDouble(18, 0, t)!;
           final iconSize = lerpDouble(30, 48, t)!;
           final compactOpacity = (1 - t / 0.28).clamp(0.0, 1.0);
           final expandedOpacity = ((t - 0.32) / 0.68).clamp(0.0, 1.0);
@@ -207,13 +208,13 @@ class SavingsHeroContent extends StatelessWidget {
       color: cs.surfaceContainerLow,
       clipBehavior: Clip.antiAlias,
       shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.4)),
+        borderRadius: BorderRadius.circular(AppShapes.largeIncreased),
+        side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.45)),
       ),
       child: InkWell(
         onTap: onTap,
         customBorder: RoundedRectangleBorder(
-          borderRadius: BorderRadius.circular(16),
+          borderRadius: BorderRadius.circular(AppShapes.largeIncreased),
         ),
         child: child,
       ),
@@ -230,13 +231,9 @@ class SavingsHeroContent extends StatelessWidget {
       );
     }
     return ColoredBox(
-      color: cs.primaryContainer,
+      color: cs.surfaceContainerHighest,
       child: Center(
-        child: Icon(
-          Icons.savings_rounded,
-          color: cs.onPrimaryContainer,
-          size: iconSize,
-        ),
+        child: Icon(Icons.savings_rounded, color: cs.primary, size: iconSize),
       ),
     );
   }
@@ -279,6 +276,7 @@ class _CompactSummary extends StatelessWidget {
             value: ratio,
             minHeight: 6,
             backgroundColor: cs.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(999),
           ),
         ),
         const SizedBox(height: 6),
@@ -332,10 +330,7 @@ class _ExpandedSummary extends StatelessWidget {
         const SizedBox(height: 2),
         Text(
           CurrencyFormat.idr(saved),
-          style: tt.headlineMedium?.copyWith(
-            fontWeight: FontWeight.w600,
-            color: cs.primary,
-          ),
+          style: tt.headlineMedium?.copyWith(color: cs.onSurface),
         ),
         Text(
           'dari ${CurrencyFormat.idr(target)}',
@@ -348,6 +343,7 @@ class _ExpandedSummary extends StatelessWidget {
             value: ratio,
             minHeight: 10,
             backgroundColor: cs.surfaceContainerHighest,
+            borderRadius: BorderRadius.circular(999),
           ),
         ),
         const SizedBox(height: 8),

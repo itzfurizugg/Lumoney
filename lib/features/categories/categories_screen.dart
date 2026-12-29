@@ -1,12 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/category_repository.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/widgets/app_bar_back_button.dart';
 import '../../shared/widgets/app_fade_in.dart';
+import '../../shared/widgets/expressive_press.dart';
 import 'category_form_sheet.dart';
 
 class CategoriesScreen extends ConsumerStatefulWidget {
@@ -44,25 +46,28 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen>
         leadingWidth: 60,
         title: const Text('Kategori'),
         bottom: PreferredSize(
-          preferredSize: const Size.fromHeight(56),
+          preferredSize: const Size.fromHeight(60),
           child: Padding(
             padding: const EdgeInsets.fromLTRB(16, 0, 16, 10),
             child: Container(
-              height: 44,
+              height: 48,
               padding: const EdgeInsets.all(4),
               decoration: BoxDecoration(
-                color: cs.surfaceContainerHighest.withValues(alpha: 0.65),
-                borderRadius: BorderRadius.circular(999),
+                color: cs.surfaceContainerLow,
+                borderRadius: BorderRadius.circular(AppShapes.large),
+                border: Border.all(
+                  color: cs.outlineVariant.withValues(alpha: 0.45),
+                ),
               ),
               child: TabBar(
                 controller: _tabController,
                 dividerHeight: 0,
                 indicatorSize: TabBarIndicatorSize.tab,
                 indicator: BoxDecoration(
-                  color: cs.primaryContainer,
-                  borderRadius: BorderRadius.circular(999),
+                  color: cs.secondaryContainer,
+                  borderRadius: BorderRadius.circular(AppShapes.medium),
                 ),
-                labelColor: cs.onPrimaryContainer,
+                labelColor: cs.onSecondaryContainer,
                 unselectedLabelColor: cs.onSurfaceVariant,
                 labelStyle: tt.labelLarge?.copyWith(
                   fontWeight: FontWeight.w600,
@@ -70,13 +75,13 @@ class _CategoriesScreenState extends ConsumerState<CategoriesScreen>
                 unselectedLabelStyle: tt.labelLarge?.copyWith(
                   fontWeight: FontWeight.w500,
                 ),
-                splashBorderRadius: BorderRadius.circular(999),
+                splashBorderRadius: BorderRadius.circular(AppShapes.medium),
                 overlayColor: WidgetStatePropertyAll(
                   cs.primary.withValues(alpha: 0.08),
                 ),
                 tabs: const [
-                  Tab(height: 36, text: 'Pengeluaran'),
-                  Tab(height: 36, text: 'Pemasukan'),
+                  Tab(height: 40, text: 'Pengeluaran'),
+                  Tab(height: 40, text: 'Pemasukan'),
                 ],
               ),
             ),
@@ -130,12 +135,11 @@ class _CategoryTabPage extends ConsumerWidget {
                 icon: const Icon(Icons.add_rounded, size: 18),
                 label: const Text('Tambah'),
                 style: ButtonStyle(
-                  visualDensity: VisualDensity.compact,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                  minimumSize: const WidgetStatePropertyAll(Size(0, 38)),
+                  minimumSize: const WidgetStatePropertyAll(Size(0, 48)),
                   padding: const WidgetStatePropertyAll(
-                    EdgeInsets.symmetric(horizontal: 12),
+                    EdgeInsets.symmetric(horizontal: 16),
                   ),
+                  shape: const WidgetStatePropertyAll(AppShapes.full),
                 ),
               ),
             ],
@@ -143,12 +147,12 @@ class _CategoryTabPage extends ConsumerWidget {
           const SizedBox(height: 12),
           if (categories.isEmpty)
             Container(
-              padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 18),
+              padding: const EdgeInsets.symmetric(horizontal: 16, vertical: 18),
               decoration: BoxDecoration(
                 color: cs.surfaceContainerLow,
-                borderRadius: BorderRadius.circular(16),
+                borderRadius: BorderRadius.circular(AppShapes.largeIncreased),
                 border: Border.all(
-                  color: cs.outlineVariant.withValues(alpha: 0.4),
+                  color: cs.outlineVariant.withValues(alpha: 0.45),
                 ),
               ),
               child: Text(
@@ -186,66 +190,82 @@ class _CategoryTile extends ConsumerWidget {
   Widget build(BuildContext context, WidgetRef ref) {
     final cs = Theme.of(context).colorScheme;
     final tt = Theme.of(context).textTheme;
-    final color = Color(category.color);
+    final color = AppColors.readableAccent(
+      Color(category.color),
+      Theme.of(context).brightness,
+    );
 
-    return Material(
-      color: cs.surfaceContainerLow,
-      shape: RoundedRectangleBorder(
-        borderRadius: BorderRadius.circular(16),
-        side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.4)),
-      ),
-      clipBehavior: Clip.antiAlias,
-      child: InkWell(
-        onTap: () => CategoryFormSheet.show(context, category: category),
-        child: Stack(
-          children: [
-            Positioned.fill(
-              child: Padding(
-                padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
-                child: Column(
-                  mainAxisAlignment: MainAxisAlignment.center,
-                  children: [
-                    Icon(
-                      AppIcons.resolve(category.icon),
-                      color: color,
-                      size: 22,
-                    ),
-                    const SizedBox(height: 8),
-                    Text(
-                      category.name,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
-                      textAlign: TextAlign.center,
-                      style: tt.labelLarge?.copyWith(
-                        fontWeight: FontWeight.w500,
+    return ExpressivePress(
+      pressedScale: 0.97,
+      child: Material(
+        color: cs.surfaceContainerLow,
+        shape: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppShapes.largeIncreased),
+          side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.45)),
+        ),
+        clipBehavior: Clip.antiAlias,
+        child: InkWell(
+          onTap: () => CategoryFormSheet.show(context, category: category),
+          child: Stack(
+            children: [
+              Positioned.fill(
+                child: Padding(
+                  padding: const EdgeInsets.fromLTRB(8, 10, 8, 10),
+                  child: Column(
+                    mainAxisAlignment: MainAxisAlignment.center,
+                    children: [
+                      Container(
+                        width: 38,
+                        height: 38,
+                        decoration: BoxDecoration(
+                          color: color.withValues(alpha: 0.12),
+                          borderRadius: BorderRadius.circular(AppShapes.medium),
+                        ),
+                        child: Icon(
+                          AppIcons.resolve(category.icon),
+                          color: color,
+                          size: 21,
+                        ),
                       ),
-                    ),
+                      const SizedBox(height: 8),
+                      Text(
+                        category.name,
+                        maxLines: 1,
+                        overflow: TextOverflow.ellipsis,
+                        textAlign: TextAlign.center,
+                        style: tt.labelLarge?.copyWith(
+                          fontWeight: FontWeight.w500,
+                        ),
+                      ),
+                    ],
+                  ),
+                ),
+              ),
+              Positioned(
+                top: 0,
+                right: 0,
+                child: PopupMenuButton<String>(
+                  tooltip: 'Opsi ${category.name}',
+                  padding: EdgeInsets.zero,
+                  iconSize: 18,
+                  icon: Icon(
+                    Icons.more_vert_rounded,
+                    color: cs.onSurfaceVariant,
+                  ),
+                  style: IconButton.styleFrom(
+                    fixedSize: const Size(48, 48),
+                    minimumSize: const Size(48, 48),
+                    padding: EdgeInsets.zero,
+                  ),
+                  onSelected: (action) => _handleAction(context, ref, action),
+                  itemBuilder: (_) => const [
+                    PopupMenuItem(value: 'edit', child: Text('Edit')),
+                    PopupMenuItem(value: 'delete', child: Text('Hapus')),
                   ],
                 ),
               ),
-            ),
-            Positioned(
-              top: 0,
-              right: 0,
-              child: PopupMenuButton<String>(
-                tooltip: 'Opsi ${category.name}',
-                padding: EdgeInsets.zero,
-                iconSize: 17,
-                icon: Icon(Icons.more_vert_rounded, color: cs.onSurfaceVariant),
-                style: IconButton.styleFrom(
-                  fixedSize: const Size(30, 30),
-                  minimumSize: const Size(30, 30),
-                  padding: EdgeInsets.zero,
-                  tapTargetSize: MaterialTapTargetSize.shrinkWrap,
-                ),
-                onSelected: (action) => _handleAction(context, ref, action),
-                itemBuilder: (_) => const [
-                  PopupMenuItem(value: 'edit', child: Text('Edit')),
-                  PopupMenuItem(value: 'delete', child: Text('Hapus')),
-                ],
-              ),
-            ),
-          ],
+            ],
+          ),
         ),
       ),
     );
@@ -265,7 +285,6 @@ class _CategoryTile extends ConsumerWidget {
     final ok = await showModalBottomSheet<bool>(
       context: context,
       showDragHandle: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
       builder: (ctx) {
         final cs = Theme.of(ctx).colorScheme;
         final tt = Theme.of(ctx).textTheme;

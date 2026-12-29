@@ -4,6 +4,7 @@ import 'package:material_ui/material_ui.dart';
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:image_picker/image_picker.dart';
 
+import '../../app/theme.dart';
 import '../../core/utils/image_storage.dart';
 import '../../core/utils/rupiah_input_formatter.dart';
 import '../../data/database/app_database.dart';
@@ -22,12 +23,11 @@ class SavingsFormScreen extends ConsumerStatefulWidget {
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
       sheetAnimationStyle: AnimationStyle(
-        duration: const Duration(milliseconds: 500),
-        reverseDuration: const Duration(milliseconds: 350),
-        curve: Curves.easeOutCubic,
-        reverseCurve: Curves.easeInCubic,
+        duration: AppMotion.long,
+        reverseDuration: AppMotion.medium,
+        curve: AppMotion.emphasized,
+        reverseCurve: AppMotion.emphasizedAccelerate,
       ),
       builder: (_) => SavingsFormScreen(goal: goal),
     );
@@ -114,9 +114,11 @@ class _SavingsFormScreenState extends ConsumerState<SavingsFormScreen> {
                           height: 160,
                           decoration: BoxDecoration(
                             color: cs.surfaceContainerLow,
-                            borderRadius: BorderRadius.circular(16),
+                            borderRadius: BorderRadius.circular(
+                              AppShapes.largeIncreased,
+                            ),
                             border: Border.all(
-                              color: cs.outlineVariant.withValues(alpha: 0.4),
+                              color: cs.outlineVariant.withValues(alpha: 0.45),
                             ),
                             image:
                                 _imagePath != null &&

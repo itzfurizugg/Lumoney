@@ -1,6 +1,7 @@
 import 'package:flutter/services.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
 import '../../core/utils/rupiah_input_formatter.dart';
 
 const int _kMaxRupiahDigits = 15;
@@ -69,6 +70,18 @@ class _RupiahFieldState extends State<RupiahField> {
     });
   }
 
+  void _deleteLast() {
+    if (_digits.isEmpty) return;
+    HapticFeedback.selectionClick();
+    final next = _digits.length == 1
+        ? ''
+        : _canonicalDigits(_digits.substring(0, _digits.length - 1));
+    setState(() {
+      _digits = next;
+      _commit();
+    });
+  }
+
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
@@ -104,8 +117,8 @@ class _RupiahFieldState extends State<RupiahField> {
               : null,
         ),
         AnimatedSize(
-          duration: const Duration(milliseconds: 180),
-          curve: Curves.easeOutCubic,
+          duration: AppMotion.medium,
+          curve: AppMotion.emphasized,
           child: keypadOpen
               ? Padding(
                   padding: const EdgeInsets.only(top: 12),
@@ -113,6 +126,8 @@ class _RupiahFieldState extends State<RupiahField> {
                     digits: _digits,
                     onAppend: _append,
                     onClear: _clear,
+                    onBackspace: _deleteLast,
+                    onDone: () => setState(() => _keypadOpen = false),
                   ),
                 )
               : const SizedBox.shrink(),
@@ -133,14 +148,20 @@ class _InlineKeypad extends StatelessWidget {
     required this.digits,
     required this.onAppend,
     required this.onClear,
+    required this.onBackspace,
+    required this.onDone,
   });
 
   final String digits;
   final ValueChanged<String> onAppend;
   final VoidCallback onClear;
+  final VoidCallback onBackspace;
+  final VoidCallback onDone;
 
   @override
   Widget build(BuildContext context) {
+    final cs = Theme.of(context).colorScheme;
+    final tt = Theme.of(context).textTheme;
     final rows = const [
       ['1', '2', '3'],
       ['4', '5', '6'],
@@ -149,13 +170,29 @@ class _InlineKeypad extends StatelessWidget {
     ];
 
     return Material(
-      // color: cs.surfaceContainerLow,
-      borderRadius: BorderRadius.circular(18),
+      color: cs.surfaceContainerLow,
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppShapes.largeIncreased),
+        side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.45)),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: Padding(
-        padding: const EdgeInsets.all(10),
+        padding: const EdgeInsets.fromLTRB(10, 6, 10, 10),
         child: Column(
           children: [
-            const SizedBox(height: 8),
+            Row(
+              children: [
+                const SizedBox(width: 8),
+                Expanded(
+                  child: Text(
+                    'Masukkan nominal',
+                    style: tt.labelMedium?.copyWith(color: cs.onSurfaceVariant),
+                  ),
+                ),
+                TextButton(onPressed: onDone, child: const Text('Selesai')),
+              ],
+            ),
+            const SizedBox(height: 2),
             for (final row in rows) ...[
               Row(
                 children: [
@@ -165,8 +202,9 @@ class _InlineKeypad extends StatelessWidget {
                       child: _Key(
                         label: row[i],
                         onTap: row[i] == 'backspace'
-                            ? onClear
+                            ? onBackspace
                             : () => onAppend(row[i]),
+                        onLongPress: row[i] == 'backspace' ? onClear : null,
                       ),
                     ),
                   ],
@@ -182,29 +220,41 @@ class _InlineKeypad extends StatelessWidget {
 }
 
 class _Key extends StatelessWidget {
-  const _Key({required this.label, required this.onTap});
+  const _Key({required this.label, required this.onTap, this.onLongPress});
 
   final String label;
   final VoidCallback onTap;
+  final VoidCallback? onLongPress;
 
   @override
   Widget build(BuildContext context) {
     final cs = Theme.of(context).colorScheme;
     return Material(
       color: cs.surfaceContainerHigh,
-      borderRadius: BorderRadius.circular(12),
+      shape: RoundedRectangleBorder(
+        borderRadius: BorderRadius.circular(AppShapes.large),
+      ),
+      clipBehavior: Clip.antiAlias,
       child: InkWell(
         onTap: onTap,
-        borderRadius: BorderRadius.circular(12),
+        onLongPress: onLongPress,
+        customBorder: RoundedRectangleBorder(
+          borderRadius: BorderRadius.circular(AppShapes.large),
+        ),
         child: SizedBox(
-          height: 48,
+          height: 50,
           child: Center(
             child: label == 'backspace'
-                ? const Icon(Icons.backspace_outlined, size: 20)
+                ? Icon(
+                    Icons.backspace_outlined,
+                    size: 20,
+                    color: cs.onSurfaceVariant,
+                  )
                 : Text(
                     label,
                     style: TextStyle(
                       color: cs.onSurface,
+                      fontFamily: 'GoogleSansFlex',
                       fontSize: 20,
                       fontWeight: FontWeight.w600,
                     ),

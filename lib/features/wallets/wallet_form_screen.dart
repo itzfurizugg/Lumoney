@@ -1,12 +1,14 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
 import '../../core/utils/rupiah_input_formatter.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/wallet_repository.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/widgets/app_bar_back_button.dart';
+import '../../shared/widgets/expressive_press.dart';
 import '../../shared/widgets/icon_color_picker.dart';
 import '../../shared/widgets/rupiah_field.dart';
 
@@ -74,14 +76,49 @@ class _WalletFormScreenState extends ConsumerState<WalletFormScreen> {
                 spacing: 8,
                 children: _presets.map((p) {
                   final selected = _nameCtrl.text == p.label && _icon == p.icon;
-                  return ChoiceChip(
-                    label: Text(p.label),
-                    selected: selected,
-                    onSelected: (_) => setState(() {
-                      _nameCtrl.text = p.label;
-                      _icon = p.icon;
-                      _color = p.color;
-                    }),
+                  final color = Color(p.color);
+                  final foreground =
+                      ThemeData.estimateBrightnessForColor(color) ==
+                          Brightness.dark
+                      ? Colors.white
+                      : const Color(0xFF171717);
+                  return ExpressivePress(
+                    haptic: true,
+                    pressedScale: 0.98,
+                    child: ChoiceChip(
+                      avatar: Icon(
+                        AppIcons.resolve(p.icon),
+                        size: 17,
+                        color: selected ? foreground : color,
+                      ),
+                      label: Text(p.label),
+                      labelStyle: Theme.of(context).textTheme.labelLarge
+                          ?.copyWith(
+                            color: selected
+                                ? foreground
+                                : Theme.of(context).colorScheme.onSurface,
+                            fontWeight: selected
+                                ? FontWeight.w600
+                                : FontWeight.w500,
+                          ),
+                      selected: selected,
+                      selectedColor: color,
+                      backgroundColor: Theme.of(context)
+                          .colorScheme
+                          .surfaceContainerLow,
+                      side: BorderSide(
+                        color: selected ? color : color.withValues(alpha: 0.3),
+                        width: selected ? 1.5 : 1,
+                      ),
+                      shape: RoundedRectangleBorder(
+                        borderRadius: BorderRadius.circular(AppShapes.small),
+                      ),
+                      onSelected: (_) => setState(() {
+                        _nameCtrl.text = p.label;
+                        _icon = p.icon;
+                        _color = p.color;
+                      }),
+                    ),
                   );
                 }).toList(),
               ),

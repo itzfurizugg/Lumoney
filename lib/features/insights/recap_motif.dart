@@ -5,7 +5,7 @@ import 'package:material_ui/material_ui.dart';
 
 import 'monthly_report.dart';
 
-class RecapMotif extends StatefulWidget {
+class RecapMotif extends StatelessWidget {
   const RecapMotif({
     super.key,
     required this.style,
@@ -26,55 +26,18 @@ class RecapMotif extends StatefulWidget {
   final double energy;
 
   @override
-  State<RecapMotif> createState() => _RecapMotifState();
-}
-
-class _RecapMotifState extends State<RecapMotif>
-    with SingleTickerProviderStateMixin {
-  late final AnimationController _controller;
-
-  @override
-  void initState() {
-    super.initState();
-    _controller = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 7200),
-    );
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    if (reduceMotion) {
-      _controller.stop();
-    } else if (!_controller.isAnimating) {
-      _controller.repeat();
-    }
-  }
-
-  @override
-  void dispose() {
-    _controller.dispose();
-    super.dispose();
-  }
-
-  @override
   Widget build(BuildContext context) {
     return RepaintBoundary(
       child: IgnorePointer(
-        child: AnimatedBuilder(
-          animation: _controller,
-          builder: (context, _) => CustomPaint(
-            painter: _RecapMotifPainter(
-              widget.style,
-              widget.progress,
-              widget.anchorRight,
-              phase: _controller.value,
-              energy: widget.energy.clamp(0.0, 1.0),
-            ),
-            size: Size.infinite,
+        child: CustomPaint(
+          painter: _RecapMotifPainter(
+            style,
+            progress,
+            anchorRight,
+            phase: 0,
+            energy: energy.clamp(0.0, 1.0),
           ),
+          size: Size.infinite,
         ),
       ),
     );

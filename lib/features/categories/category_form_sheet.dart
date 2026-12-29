@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
 import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/category_repository.dart';
@@ -21,18 +22,16 @@ class CategoryFormSheet extends ConsumerStatefulWidget {
     String type = 'expense',
   }) {
     final effectiveType = category?.type ?? type;
-    final cs = Theme.of(context).colorScheme;
     return showModalBottomSheet<bool>(
       context: context,
       isScrollControlled: true,
       useSafeArea: true,
       showDragHandle: true,
-      backgroundColor: cs.surface,
       sheetAnimationStyle: AnimationStyle(
-        duration: const Duration(milliseconds: 420),
-        reverseDuration: const Duration(milliseconds: 300),
-        curve: Curves.easeOutCubic,
-        reverseCurve: Curves.easeInCubic,
+        duration: AppMotion.long,
+        reverseDuration: AppMotion.medium,
+        curve: AppMotion.emphasized,
+        reverseCurve: AppMotion.emphasizedAccelerate,
       ),
       builder: (_) =>
           CategoryFormSheet(category: category, type: effectiveType),
@@ -82,8 +81,8 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
     final availableHeight = MediaQuery.sizeOf(context).height - viewInsets;
 
     return AnimatedPadding(
-      duration: const Duration(milliseconds: 180),
-      curve: Curves.easeOutCubic,
+      duration: AppMotion.medium,
+      curve: AppMotion.emphasized,
       padding: EdgeInsets.only(bottom: viewInsets),
       child: ConstrainedBox(
         constraints: BoxConstraints(maxHeight: availableHeight * 0.9),
@@ -169,10 +168,10 @@ class _CategoryFormSheetState extends ConsumerState<CategoryFormSheet> {
             ),
             DecoratedBox(
               decoration: BoxDecoration(
-                color: cs.surface,
+                color: cs.surfaceContainerLow,
                 border: Border(
                   top: BorderSide(
-                    color: cs.outlineVariant.withValues(alpha: 0.35),
+                    color: cs.outlineVariant.withValues(alpha: 0.45),
                   ),
                 ),
               ),

@@ -35,7 +35,7 @@ void main() {
     );
     await tester.pump();
 
-    expect(find.text('REKAP BULANAN'), findsOneWidget);
+    expect(find.text('Rekap bulanan'), findsOneWidget);
     expect(find.textContaining('Ketuk untuk lanjut'), findsOneWidget);
 
     await tester.tapAt(const Offset(600, 300));

@@ -12,6 +12,8 @@ import '../../data/database/app_database.dart';
 import '../../data/providers.dart';
 import '../../data/repositories/savings_repository.dart';
 import '../../shared/widgets/app_bar_back_button.dart';
+import '../../shared/widgets/expressive_press.dart';
+import '../../shared/widgets/ledger.dart';
 import '../../shared/widgets/rupiah_field.dart';
 import '../../shared/widgets/top_stretch_rect_tween.dart';
 import 'savings_form_screen.dart';
@@ -82,7 +84,7 @@ class _SavingsDetailScreenState extends ConsumerState<SavingsDetailScreen> {
 
     return Hero(
       tag: savingsHeroTag(goal.id),
-      curve: Curves.fastOutSlowIn,
+      curve: AppMotion.emphasized,
       createRectTween: topStretchRectTween,
       flightShuttleBuilder: (context, animation, direction, from, to) {
         final scrollOffset = _scrollController.hasClients
@@ -152,7 +154,6 @@ class _SavingsDetailScreenState extends ConsumerState<SavingsDetailScreen> {
       context: context,
       isScrollControlled: true,
       showDragHandle: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
       builder: (ctx) {
         final tt = Theme.of(ctx).textTheme;
         return Padding(
@@ -218,7 +219,6 @@ class _SavingsDetailScreenState extends ConsumerState<SavingsDetailScreen> {
     final ok = await showModalBottomSheet<bool>(
       context: context,
       showDragHandle: true,
-      backgroundColor: Theme.of(context).colorScheme.surface,
       builder: (ctx) {
         final cs = Theme.of(ctx).colorScheme;
         final tt = Theme.of(ctx).textTheme;
@@ -428,7 +428,7 @@ class _SavingsDetailSurfaceState extends State<_SavingsDetailSurface> {
       builder: (context, body) {
         final progress = animation.value.clamp(0.0, 1.0);
         final isAtRest = progress >= 0.999;
-        final radius = lerpDouble(16, 0, progress)!;
+        final radius = lerpDouble(AppShapes.largeIncreased, 0, progress)!;
         final backgroundColor = Color.lerp(
           cs.surfaceContainerLow,
           cs.surface,
@@ -440,13 +440,13 @@ class _SavingsDetailSurfaceState extends State<_SavingsDetailSurface> {
         final contentT = const Interval(
           0.28,
           0.88,
-          curve: Curves.easeOutCubic,
+          curve: AppMotion.emphasized,
         ).transform(progress);
         final contentOffset = lerpDouble(18, 0, contentT)!;
         final chromeT = const Interval(
           0.55,
           1,
-          curve: Curves.easeOutCubic,
+          curve: AppMotion.emphasized,
         ).transform(progress);
 
         final Widget header = isAtRest
@@ -590,15 +590,15 @@ class _SavingsDetailBody extends StatelessWidget {
               child: Row(
                 children: [
                   Container(
-                    width: 44,
-                    height: 44,
+                    width: 48,
+                    height: 48,
                     decoration: BoxDecoration(
-                      color: cs.tertiaryContainer,
-                      borderRadius: BorderRadius.circular(14),
+                      color: cs.surfaceContainerHigh,
+                      borderRadius: BorderRadius.circular(AppShapes.large),
                     ),
                     child: Icon(
                       Icons.schedule_rounded,
-                      color: cs.onTertiaryContainer,
+                      color: cs.onSurfaceVariant,
                     ),
                   ),
                   const SizedBox(width: 12),
@@ -629,9 +629,9 @@ class _SavingsDetailBody extends StatelessWidget {
             ),
           ),
         ),
-        Padding(
-          padding: const EdgeInsets.fromLTRB(20, 24, 20, 8),
-          child: Text('Riwayat', style: tt.titleMedium),
+        const Padding(
+          padding: EdgeInsets.fromLTRB(20, 24, 20, 8),
+          child: LedgerSectionTitle('Riwayat'),
         ),
         if (entriesLoading && entries.isEmpty)
           const Padding(
@@ -649,14 +649,22 @@ class _SavingsDetailBody extends StatelessWidget {
         else
           ...entries.map((e) {
             final isDeposit = e.amount >= 0;
-            final color = isDeposit ? AppColors.income : AppColors.expense;
+            final color = AppColors.readableAccent(
+              isDeposit ? AppColors.income : AppColors.expense,
+              Theme.of(context).brightness,
+            );
             return ListTile(
               contentPadding: const EdgeInsets.symmetric(
                 horizontal: 20,
-                vertical: 2,
+                vertical: 3,
               ),
-              leading: CircleAvatar(
-                backgroundColor: color.withValues(alpha: 0.12),
+              leading: Container(
+                width: 42,
+                height: 42,
+                decoration: BoxDecoration(
+                  color: color.withValues(alpha: 0.12),
+                  borderRadius: BorderRadius.circular(AppShapes.medium),
+                ),
                 child: Icon(
                   isDeposit
                       ? Icons.south_west_rounded
@@ -701,7 +709,7 @@ class _SavingsFab extends StatelessWidget {
       children: [
         AnimatedSlide(
           duration: const Duration(milliseconds: 200),
-          curve: Curves.easeOutCubic,
+          curve: AppMotion.emphasized,
           offset: open ? Offset.zero : const Offset(0, 0.15),
           child: AnimatedOpacity(
             duration: const Duration(milliseconds: 160),
@@ -717,9 +725,9 @@ class _SavingsFab extends StatelessWidget {
                     icon: Icons.remove,
                     onTap: onWithdraw,
                   ),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 2),
                   _FabAction(label: 'Setor', icon: Icons.add, onTap: onDeposit),
-                  const SizedBox(height: 12),
+                  const SizedBox(height: 8),
                 ],
               ),
             ),
@@ -728,11 +736,17 @@ class _SavingsFab extends StatelessWidget {
         FloatingActionButton(
           heroTag: null,
           elevation: 0,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(18),
+          shape: MaterialShapeBorder(
+            shape: open ? MaterialShapes.circle : MaterialShapes.square,
+            side: BorderSide.none,
           ),
           onPressed: onTap,
-          child: Icon(open ? Icons.close_rounded : Icons.add),
+          child: AnimatedRotation(
+            turns: open ? 0.125 : 0,
+            duration: AppMotion.medium,
+            curve: AppMotion.emphasized,
+            child: const Icon(Icons.add_rounded),
+          ),
         ),
       ],
     );
@@ -758,23 +772,30 @@ class _FabAction extends StatelessWidget {
       children: [
         Material(
           color: cs.surfaceContainerHigh,
-          borderRadius: BorderRadius.circular(12),
+          shape: StadiumBorder(
+            side: BorderSide(color: cs.outlineVariant.withValues(alpha: 0.4)),
+          ),
           child: Padding(
-            padding: const EdgeInsets.symmetric(horizontal: 12, vertical: 8),
+            padding: const EdgeInsets.symmetric(horizontal: 14, vertical: 9),
             child: Text(label, style: tt.labelLarge),
           ),
         ),
-        const SizedBox(width: 12),
-        FloatingActionButton.small(
-          heroTag: null,
-          elevation: 0,
-          backgroundColor: cs.secondaryContainer,
-          foregroundColor: cs.onSecondaryContainer,
-          shape: RoundedRectangleBorder(
-            borderRadius: BorderRadius.circular(16),
+        const SizedBox(width: 8),
+        ExpressivePress(
+          haptic: true,
+          pressedScale: 0.96,
+          child: FloatingActionButton.small(
+            heroTag: null,
+            elevation: 0,
+            backgroundColor: cs.secondaryContainer,
+            foregroundColor: cs.onSecondaryContainer,
+            shape: MaterialShapeBorder(
+              shape: MaterialShapes.circle,
+              side: BorderSide.none,
+            ),
+            onPressed: onTap,
+            child: Icon(icon),
           ),
-          onPressed: onTap,
-          child: Icon(icon),
         ),
       ],
     );

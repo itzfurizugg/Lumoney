@@ -2,6 +2,7 @@ import 'dart:ui' show lerpDouble;
 
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
 import '../../shared/widgets/top_stretch_rect_tween.dart';
 import 'monthly_report.dart';
 import 'recap_motif.dart';
@@ -27,7 +28,7 @@ class RecapHero extends StatelessWidget {
   Widget build(BuildContext context) {
     return Hero(
       tag: recapHeroTag(report),
-      curve: Curves.easeOutCubic,
+      curve: AppMotion.emphasized,
       createRectTween: topStretchRectTween,
       flightShuttleBuilder: (context, animation, direction, from, to) {
         return RepaintBoundary(
@@ -64,10 +65,8 @@ class RecapHeroContent extends StatefulWidget {
 }
 
 class _RecapHeroContentState extends State<RecapHeroContent>
-    with TickerProviderStateMixin {
+    with SingleTickerProviderStateMixin {
   late final AnimationController _pressCtrl;
-  late final AnimationController _badgeCtrl;
-  late final Listenable _animations;
 
   @override
   void initState() {
@@ -76,28 +75,11 @@ class _RecapHeroContentState extends State<RecapHeroContent>
       vsync: this,
       duration: const Duration(milliseconds: 220),
     );
-    _badgeCtrl = AnimationController(
-      vsync: this,
-      duration: const Duration(milliseconds: 2600),
-    );
-    _animations = Listenable.merge([_pressCtrl, _badgeCtrl]);
-  }
-
-  @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    final reduceMotion = MediaQuery.disableAnimationsOf(context);
-    if (reduceMotion) {
-      _badgeCtrl.stop();
-    } else if (!_badgeCtrl.isAnimating) {
-      _badgeCtrl.repeat(reverse: true);
-    }
   }
 
   @override
   void dispose() {
     _pressCtrl.dispose();
-    _badgeCtrl.dispose();
     super.dispose();
   }
 
@@ -115,8 +97,7 @@ class _RecapHeroContentState extends State<RecapHeroContent>
     final report = widget.report;
     final t = widget.progress.clamp(0.0, 1.0);
     final style = report.style;
-    final labelSize = lerpDouble(10, 12, t)!;
-    final labelSpacing = lerpDouble(1.2, 1.44, t)!;
+    final labelSize = lerpDouble(11, 12, t)!;
     final monthSize = lerpDouble(32, 40, t)!;
     final monthSpacing = lerpDouble(-0.64, -0.8, t)!;
     final badgeWidth = lerpDouble(45, 53, t)!;
@@ -127,10 +108,9 @@ class _RecapHeroContentState extends State<RecapHeroContent>
     final radius = lerpDouble(16, 0, t)!;
 
     final content = AnimatedBuilder(
-      animation: _animations,
+      animation: _pressCtrl,
       builder: (context, _) {
-        final energy = Curves.easeOutCubic.transform(_pressCtrl.value);
-        final badgePulse = Curves.easeInOut.transform(_badgeCtrl.value);
+        final energy = AppMotion.emphasized.transform(_pressCtrl.value);
         return Stack(
           fit: StackFit.expand,
           children: [
@@ -149,13 +129,13 @@ class _RecapHeroContentState extends State<RecapHeroContent>
                 crossAxisAlignment: CrossAxisAlignment.start,
                 children: [
                   Text(
-                    'REKAP BULANAN',
+                    'Rekap bulanan',
                     maxLines: 1,
                     style: TextStyle(
                       fontFamily: recapDisplayFontFamily,
                       fontSize: labelSize,
-                      letterSpacing: labelSpacing,
-                      fontWeight: FontWeight.w700,
+                      letterSpacing: 0.2,
+                      fontWeight: FontWeight.w500,
                       color: style.foreground,
                     ),
                   ),
@@ -171,7 +151,7 @@ class _RecapHeroContentState extends State<RecapHeroContent>
                           style: TextStyle(
                             fontFamily: recapDisplayFontFamily,
                             fontSize: 15,
-                            fontWeight: FontWeight.w600,
+                            fontWeight: FontWeight.w500,
                             color: style.foreground.withValues(alpha: 0.72),
                           ),
                         ),
@@ -203,7 +183,7 @@ class _RecapHeroContentState extends State<RecapHeroContent>
               bottom: 0,
               child: Center(
                 child: Transform.scale(
-                  scale: 1 + badgePulse * 0.035 + energy * 0.06,
+                  scale: 1 + energy * 0.04,
                   child: Container(
                     width: badgeWidth,
                     height: badgeHeight,
@@ -217,7 +197,7 @@ class _RecapHeroContentState extends State<RecapHeroContent>
                       style: TextStyle(
                         fontFamily: recapDisplayFontFamily,
                         fontSize: badgeFont,
-                        fontWeight: FontWeight.w700,
+                        fontWeight: FontWeight.w600,
                         color: style.badgeForeground,
                       ),
                     ),

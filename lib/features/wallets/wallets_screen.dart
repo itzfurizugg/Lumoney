@@ -1,6 +1,7 @@
 import 'package:flutter_riverpod/flutter_riverpod.dart';
 import 'package:material_ui/material_ui.dart';
 
+import '../../app/theme.dart';
 import '../../core/utils/balance_utils.dart';
 import '../../core/utils/currency_format.dart';
 import '../../data/providers.dart';
@@ -8,6 +9,8 @@ import '../../data/repositories/wallet_repository.dart';
 import '../../shared/app_icons.dart';
 import '../../shared/widgets/app_bar_back_button.dart';
 import '../../shared/widgets/app_fade_in.dart';
+import '../../shared/widgets/expressive_press.dart';
+import 'wallet_detail_screen.dart';
 import 'wallet_form_screen.dart';
 
 class WalletsScreen extends ConsumerWidget {
@@ -34,9 +37,36 @@ class WalletsScreen extends ConsumerWidget {
         data: (wallets) {
           if (wallets.isEmpty) {
             return Center(
-              child: Text(
-                'Belum ada dompet. Tap + untuk menambah.',
-                style: tt.bodyMedium?.copyWith(color: cs.onSurfaceVariant),
+              child: Padding(
+                padding: const EdgeInsets.all(32),
+                child: Column(
+                  mainAxisSize: MainAxisSize.min,
+                  children: [
+                    Container(
+                      width: 72,
+                      height: 72,
+                      decoration: BoxDecoration(
+                        color: cs.surfaceContainerHigh,
+                        borderRadius: BorderRadius.circular(
+                          AppShapes.extraLarge,
+                        ),
+                      ),
+                      child: Icon(
+                        Icons.account_balance_wallet_outlined,
+                        size: 32,
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                    const SizedBox(height: 16),
+                    Text(
+                      'Belum ada dompet. Tap + untuk menambah.',
+                      textAlign: TextAlign.center,
+                      style: tt.bodyMedium?.copyWith(
+                        color: cs.onSurfaceVariant,
+                      ),
+                    ),
+                  ],
+                ),
               ),
             );
           }
@@ -48,38 +78,58 @@ class WalletsScreen extends ConsumerWidget {
               itemBuilder: (context, i) {
                 final w = wallets[i];
                 final bal = walletBalance(w, txs);
-                return Card(
-                  margin: EdgeInsets.zero,
-                  child: ListTile(
-                    contentPadding: const EdgeInsets.symmetric(
-                      horizontal: 16,
-                      vertical: 6,
-                    ),
-                    leading: CircleAvatar(
-                      radius: 22,
-                      backgroundColor: Color(w.color),
-                      child: Icon(
-                        AppIcons.resolve(w.icon),
-                        color: Colors.white,
-                        size: 20,
+                final color = Color(w.color);
+                final onColor =
+                    ThemeData.estimateBrightnessForColor(color) ==
+                        Brightness.dark
+                    ? Colors.white
+                    : const Color(0xFF171717);
+                return ExpressivePress(
+                  pressedScale: 0.98,
+                  child: Card(
+                    margin: EdgeInsets.zero,
+                    clipBehavior: Clip.antiAlias,
+                    shape: RoundedRectangleBorder(
+                      borderRadius: BorderRadius.circular(
+                        AppShapes.largeIncreased,
+                      ),
+                      side: BorderSide(
+                        color: cs.outlineVariant.withValues(alpha: 0.45),
                       ),
                     ),
-                    title: Text(w.name, style: tt.titleSmall),
-                    subtitle: Text(
-                      CurrencyFormat.idr(bal),
-                      style: tt.bodyMedium?.copyWith(
-                        color: cs.onSurfaceVariant,
+                    child: ListTile(
+                      contentPadding: const EdgeInsets.fromLTRB(16, 10, 8, 10),
+                      leading: Container(
+                        width: 48,
+                        height: 48,
+                        decoration: BoxDecoration(
+                          color: color,
+                          borderRadius: BorderRadius.circular(AppShapes.large),
+                        ),
+                        child: Icon(
+                          AppIcons.resolve(w.icon),
+                          color: onColor,
+                          size: 22,
+                        ),
                       ),
-                    ),
-                    trailing: IconButton(
-                      tooltip: 'Hapus dompet',
-                      icon: const Icon(Icons.delete_outline),
-                      onPressed: () => _handleAction(context, ref, 'delete', w),
-                    ),
-                    onTap: () => Navigator.push(
-                      context,
-                      MaterialPageRoute(
-                        builder: (_) => WalletFormScreen(wallet: w),
+                      title: Text(w.name, style: tt.titleMedium),
+                      subtitle: Text(
+                        CurrencyFormat.idr(bal),
+                        style: tt.bodyMedium?.copyWith(
+                          color: cs.onSurfaceVariant,
+                        ),
+                      ),
+                      trailing: IconButton(
+                        tooltip: 'Hapus dompet',
+                        icon: const Icon(Icons.delete_outline_rounded),
+                        onPressed: () =>
+                            _handleAction(context, ref, 'delete', w),
+                      ),
+                      onTap: () => Navigator.push(
+                        context,
+                        MaterialPageRoute(
+                          builder: (_) => WalletDetailScreen(walletId: w.id),
+                        ),
                       ),
                     ),
                   ),
@@ -92,11 +142,12 @@ class WalletsScreen extends ConsumerWidget {
       floatingActionButton: Padding(
         padding: EdgeInsets.only(bottom: canPop ? 0 : 88),
         child: FloatingActionButton(
+          tooltip: 'Tambah dompet',
           onPressed: () => Navigator.push(
             context,
             MaterialPageRoute(builder: (_) => const WalletFormScreen()),
           ),
-          child: const Icon(Icons.add),
+          child: const Icon(Icons.add_rounded),
         ),
       ),
     );
@@ -113,7 +164,6 @@ class WalletsScreen extends ConsumerWidget {
       final ok = await showModalBottomSheet<bool>(
         context: context,
         showDragHandle: true,
-        backgroundColor: Theme.of(context).colorScheme.surface,
         builder: (ctx) {
           final cs = Theme.of(ctx).colorScheme;
           final tt = Theme.of(ctx).textTheme;
